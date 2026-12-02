@@ -1,6 +1,9 @@
 """demo_test.dart'ın ürettiği karelerden demo videosu hazırlar (simülasyon).
 
-Kullanım: python3 tool/demo/video_yap.py <kare klasörü> <çıktı.mp4>
+Kullanım: python3 tool/demo/video_yap.py <kare klasörü> <çıktı.mp4> [--kisa]
+
+--kisa: seslendirmesiz, başlangıç kartı olmayan, yalnızca ekran ve kısa
+açıklama satırından oluşan yaklaşık 1 dakikalık video.
 
 Gerekenler: Pillow, ffmpeg, espeak-ng (Türkçe ses), Flutter SDK'daki Roboto.
 """
@@ -429,5 +432,106 @@ def main():
     print(f"\n{len(parcalar)} parça → {CIKTI}")
 
 
+# ---------------------------------------------------------------- kısa video
+
+# (karedeki metinde aranacak parça, ekranda gösterilecek kısa açıklama, saniye)
+KISA_SENARYO = [
+    ("İlaç Asistanı hazır", "Uygulama açılınca kamera hemen taramaya başlar", 3.5),
+    ("izin:kamera", "Kamera izni sesle sorulur, “evet” ile verilir", 3.5),
+    ("bipler hızlı", "Kod okunamazsa bip sesiyle yönlendirir; yaklaştıkça hızlanır", 3.5),
+    ("Coraspin 100 miligram. Son kullanma tarihi Mart 2027.",
+     "Karekod okunur: ilacın adı ve son kullanma tarihi sesle söylenir", 4.5),
+    ("Onaylıyor musunuz", "Hatırlatma sesle kurulur: “her gün akşam dokuzda”", 4.5),
+    ("Hatırlatma kuruldu", "Hatırlatma ajandaya eklenir", 3.0),
+    ("gün kaldı", "Son kullanma tarihi yaklaşan ilaç için uyarı verir", 4.0),
+    ("listede yok", "İlaç listede yoksa bunu söyler", 3.5),
+    ("1 hatırlatmanız var", "Sesli komutlar: “ajandamı oku”, “feneri aç”…", 3.5),
+    ("olunca telefona bildirim", "Hatırlatma saatinde bildirim gelir (Aldım / Ertele)", 4.0),
+    ("hatırlatılan ilaç değil", "Hatırlatma saatinde yanlış kutu okutulursa uyarır", 4.5),
+    ("Evet, doğru ilaç", "Doğru kutu okutulunca onaylar", 3.5),
+    ("aldınız, saat", "“Bugün ilacımı aldım mı?” sorusunu kayıtlara göre cevaplar", 4.5),
+    ("muhtemelen",
+     "Karekod okunamazsa kutunun yazısından tahmin eder: “muhtemelen Coraspin”", 4.5),
+    ("Kutuyu yavaşça çevirin", "15 saniye kod bulunamazsa ipucu verir", 3.5),
+    ("Ekranın en üstünde büyük uyarı", "Telefonda Türkçe ses yoksa büyük uyarı gösterir", 4.0),
+]
+
+
+def kisa_kare(kare, kamera_alani, aciklama):
+    tuval = Image.new("RGB", (W, H), ARKA)
+    ciz = ImageDraw.Draw(tuval)
+    ekran = telefon_ekrani(kare, kamera_alani)
+    yukseklik = 1560
+    genislik = int(ekran.width * yukseklik / ekran.height)
+    ekran = ekran.resize((genislik, yukseklik), Image.LANCZOS)
+    px, py = (W - genislik) // 2, 40
+    ciz.rounded_rectangle(
+        [px - 16, py - 16, px + genislik + 16, py + yukseklik + 16], radius=46, fill=(60, 64, 70)
+    )
+    maske = Image.new("L", ekran.size, 0)
+    ImageDraw.Draw(maske).rounded_rectangle([0, 0, genislik, yukseklik], radius=34, fill=255)
+    tuval.paste(ekran.convert("RGB"), (px, py), maske)
+    y0 = py + yukseklik + 40
+    boyut = 46
+    while True:
+        f = font(boyut, True)
+        satirlar = satirlara_bol(aciklama, f, W - 120, ciz)
+        if len(satirlar) <= 2 or boyut <= 34:
+            break
+        boyut -= 2
+    yy = y0 + (H - 50 - y0 - len(satirlar) * (boyut + 14)) / 2
+    for satir in satirlar:
+        ciz.text((W / 2, yy), satir, font=f, fill=SARI, anchor="mt")
+        yy += boyut + 14
+    ciz.text((W - 24, H - 18), "simülasyon · test ortamı", font=font(24),
+             fill=(120, 128, 136), anchor="rb")
+    return tuval
+
+
+def kisa_main():
+    veri = json.load(open(os.path.join(KLASOR, "kareler.json")))
+    alan = veri["kameraAlani"]
+    kareler = [k for k in veri["kareler"] if k.get("dosya")]
+    parcalar = []
+    for no, (aranan, aciklama, saniye) in enumerate(KISA_SENARYO):
+        if aranan.startswith("izin:"):
+            kare = next(
+                (k for k in kareler if k.get("izinPenceresi") == aranan[5:]), None
+            )
+        else:
+            kare = next((k for k in kareler if aranan in k["metin"]), None)
+        if kare is None:
+            print(f"\nAtlandı (kare yok): {aranan}")
+            continue
+        png = os.path.join(GECICI, f"k{no:02d}.png")
+        kisa_kare(kare, alan, aciklama).save(png)
+        mp4 = os.path.join(GECICI, f"k{no:02d}.mp4")
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", png,
+                "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono",
+                "-t", f"{saniye:.2f}", "-vf", "fade=t=in:st=0:d=0.25",
+                "-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p",
+                "-r", "25", "-c:a", "aac", "-b:a", "32k", "-shortest", mp4,
+            ],
+            check=True,
+        )
+        parcalar.append(mp4)
+        print(".", end="", flush=True)
+    liste = os.path.join(GECICI, "kisa_liste.txt")
+    with open(liste, "w") as f:
+        for p in parcalar:
+            f.write(f"file '{p}'\n")
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", liste,
+         "-c", "copy", "-movflags", "+faststart", CIKTI],
+        check=True,
+    )
+    print(f"\n{len(parcalar)} sahne → {CIKTI}")
+
+
 if __name__ == "__main__":
-    main()
+    if "--kisa" in sys.argv:
+        kisa_main()
+    else:
+        main()
