@@ -45,6 +45,21 @@ void main() {
         expect(yanitiAnla(c), Yanit.hayir, reason: c);
       }
     });
+    test('tanıyıcının bir harflik hataları tolere edilir', () {
+      for (final c in ['evvet', 'Ewet', 'evet.', 'evet evet']) {
+        expect(yanitiAnla(c), Yanit.evet, reason: c);
+      }
+      for (final c in ['ayır', 'hayr', 'Hayir.']) {
+        expect(yanitiAnla(c), Yanit.hayir, reason: c);
+      }
+    });
+
+    test('kısa gerçek kelimeler yanlışlıkla evet sayılmaz', () {
+      expect(yanitiAnla('eve gittim'), Yanit.belirsiz);
+      expect(yanitiAnla('evde'), Yanit.belirsiz);
+      expect(yanitiAnla('ayna'), Yanit.belirsiz);
+    });
+
     test('anlaşılmayan', () {
       expect(yanitiAnla('bilmem ki'), Yanit.belirsiz);
       expect(yanitiAnla(''), Yanit.belirsiz);

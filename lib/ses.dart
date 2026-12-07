@@ -33,6 +33,27 @@ class SesServisi {
   /// TalkBack ya da başka bir ekran okuyucu açık mı?
   bool get ekranOkuyucuAcik => duyurucu.yol == DuyuruYolu.ekranOkuyucu;
 
+  /// Android'in konuşma tanıyıcısı bir oturum kapandıktan hemen sonra
+  /// yenisi açılınca "meşgul" hatası verebilir; arada bu kadar beklenir.
+  static const Duration oturumArasiBekleme = Duration(milliseconds: 400);
+
+  /// Hemen tekrar denenince düzelen geçici tanıyıcı hataları.
+  static const Set<String> geciciHatalar = {
+    'error_busy',
+    'error_client',
+    'error_recognizer_busy',
+    'error_server_disconnected',
+  };
+
+  String? _sonHata;
+  DateTime _sonOturumBitisi = DateTime.fromMillisecondsSinceEpoch(0);
+
+  bool _turkceTanimaSorunu = false;
+
+  /// Konuşma tanıyıcı "dil desteklenmiyor" dediyse `true`: telefonda Türkçe
+  /// konuşma tanıma yüklü/etkin değildir.
+  bool get turkceTanimaSorunu => _turkceTanimaSorunu;
+
   bool _turkceSesHazir = true;
 
   /// Telefonda Türkçe metin okuma sesi yüklü mü? [hazirla] sonrası geçerli.
@@ -84,7 +105,12 @@ class SesServisi {
     return _sttHazir;
   }
 
-  void _hata(SpeechRecognitionError hata) => _oturumBitti();
+  void _hata(SpeechRecognitionError hata) {
+    _sonHata = hata.errorMsg;
+    debugPrint('[ses] tanıma hatası: ${hata.errorMsg}');
+    if (hata.errorMsg.contains('language')) _turkceTanimaSorunu = true;
+    _oturumBitti();
+  }
 
   void _durum(String durum) {
     if (durum == SpeechToText.doneStatus) _oturumBitti();
@@ -102,12 +128,21 @@ class SesServisi {
 
   Future<void> _oturumuKapat() async {
     _sonucIsleyici = null;
-    if (_stt.isListening) await _stt.cancel();
+    if (_stt.isListening) {
+      await _stt.cancel();
+      _sonOturumBitisi = DateTime.now();
+    }
     _tamamla(null);
     dinliyor.value = false;
   }
 
   Future<void> _dinlemeyeBasla(Duration sure, Duration sessizlik) async {
+    // Önceki oturum az önce kapandıysa tanıyıcıya kısa bir ara ver.
+    final gecen = DateTime.now().difference(_sonOturumBitisi);
+    if (gecen < oturumArasiBekleme) {
+      await Future<void>.delayed(oturumArasiBekleme - gecen);
+    }
+    _sonHata = null;
     _sonDuyulan = '';
     _dinlemeSonucu = Completer<String?>();
     dinliyor.value = true;
@@ -137,17 +172,32 @@ class SesServisi {
     if (ekranOkuyucuAcik) {
       await Future<void>.delayed(ekranOkuyucuSonrasiBekleme);
     }
-    _sonucIsleyici = (metin, son) {
-      _sonDuyulan = metin;
-      if (son) _tamamla(metin);
-    };
-    await _dinlemeyeBasla(sure, const Duration(seconds: 3));
-    final sonuc = await _dinlemeSonucu!.future.timeout(
-      sure + const Duration(seconds: 4),
-      onTimeout: () => _sonDuyulan.isEmpty ? null : _sonDuyulan,
-    );
-    await _oturumuKapat();
-    return (sonuc == null || sonuc.trim().isEmpty) ? null : sonuc;
+    // Tanıyıcı hemen "meşgul" gibi geçici bir hata verirse bir kez daha dene.
+    for (var deneme = 0; deneme < 2; deneme++) {
+      _sonucIsleyici = (metin, son) {
+        _sonDuyulan = metin;
+        if (son) _tamamla(metin);
+      };
+      final baslangic = DateTime.now();
+      await _dinlemeyeBasla(sure, const Duration(seconds: 3));
+      final sonuc = await _dinlemeSonucu!.future.timeout(
+        sure + const Duration(seconds: 4),
+        onTimeout: () => _sonDuyulan.isEmpty ? null : _sonDuyulan,
+      );
+      await _oturumuKapat();
+      if (sonuc != null && sonuc.trim().isNotEmpty) {
+        debugPrint('[ses] duyulan: "$sonuc"');
+        return sonuc;
+      }
+      final hizliGeciciHata =
+          geciciHatalar.contains(_sonHata) &&
+          DateTime.now().difference(baslangic) < const Duration(seconds: 2);
+      if (!hizliGeciciHata) break;
+      debugPrint('[ses] geçici hata ($_sonHata), yeniden dinleniyor');
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    }
+    debugPrint('[ses] bir şey duyulmadı (son hata: $_sonHata)');
+    return null;
   }
 
   /// Metni sesli söyler.

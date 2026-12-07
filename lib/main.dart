@@ -140,6 +140,7 @@ class _TaramaEkraniState extends State<TaramaEkrani>
   bool _kameraIzniVar = false;
   bool _mikrofonVar = false;
   bool _izinUyarisiSoylendi = false;
+  bool _tanimaUyarisiVerildi = false;
 
   /// Açılıştaki izin soruları bitti mi? İzin pencereleri de uygulamayı
   /// "geri dönmüş" gibi gösterdiği için o sırada yeniden kontrol yapılmaz.
@@ -395,10 +396,22 @@ class _TaramaEkraniState extends State<TaramaEkrani>
   /// o söz cevap sayılır.
   Future<String?> _sorVeDinle(String soru) async {
     if (mounted) setState(() => _durum = soru);
-    final arayaGiren = await _ses.soyle(soru);
-    if (arayaGiren != null) return arayaGiren;
+    // Soru sorulurken araya girme dinlenmez: soru "evet ya da hayır deyin"
+    // gibi kelimeler içerdiği için kullanıcının "evet"i uygulamanın kendi
+    // sesi sanılıp silinirdi. Soru bitince temiz bir dinleme başlar.
+    await _ses.soyle(soru, kesilebilir: false);
     if (!_mikrofonVar) return null;
-    return _ses.dinle();
+    final cevap = await _ses.dinle();
+    if (cevap == null && _ses.turkceTanimaSorunu && !_tanimaUyarisiVerildi) {
+      _tanimaUyarisiVerildi = true;
+      await _ses.soyle(
+        'Konuşma tanıma Türkçe dilini desteklemiyor görünüyor. Telefonda '
+        'Google uygulamasının ayarlarında Ses, sonra Diller bölümünden '
+        'Türkçe dilini ekleyin.',
+        kesilebilir: false,
+      );
+    }
+    return cevap;
   }
 
   /// Evet/hayır sorusu. Anlaşılmazsa bir kez daha sorar.

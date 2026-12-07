@@ -3,6 +3,7 @@ library;
 
 import 'saat_ayristir.dart';
 import 'turkce.dart';
+import 'yazi_eslestirme.dart' show harfFarki;
 
 enum KomutTuru {
   tekrar,
@@ -74,8 +75,21 @@ Yanit yanitiAnla(String cumle) {
   final k = kelimeler(cumle);
   if (k.any(_hayirKelimeleri.contains)) return Yanit.hayir;
   if (k.any(_evetKelimeleri.contains)) return Yanit.evet;
+  // Konuşma tanıma kısa cevaplarda bir harfi yanlış yazabilir
+  // ("hayır" → "ayır", "evet" → "evvet").
+  if (k.any((w) => _birHarfFarkli(w, 'hayır') || _birHarfFarkli(w, 'hayir'))) {
+    return Yanit.hayir;
+  }
+  if (k.any((w) => _birHarfFarkli(w, 'evet'))) return Yanit.evet;
   return Yanit.belirsiz;
 }
+
+/// [kelime], [hedef]ten en fazla bir harf farklı mı? Çok kısa kelimeler
+/// ("eve" gibi gerçek kelimeler) yanlış eşleşmesin diye en az 4 harf gerekir.
+bool _birHarfFarkli(String kelime, String hedef) =>
+    kelime.length >= 4 &&
+    (kelime.length - hedef.length).abs() <= 1 &&
+    harfFarki(kelime, hedef, sinir: 1) <= 1;
 
 bool _baslayan(List<String> k, List<String> onekler) =>
     k.any((kelime) => onekler.any(kelime.startsWith));
