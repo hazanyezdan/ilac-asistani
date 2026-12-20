@@ -409,6 +409,29 @@ void main() {
       await uygulamayiKapat(tester);
     }, variant: android);
 
+    testWidgets('dinlerken başka tuşa basılınca uygulama meşgul kalmaz', (
+      tester,
+    ) async {
+      await tester.runAsync(hatirlatmaKaydet);
+      await uygulamayiAc(tester, platform);
+      final durum = tester.state<TaramaEkraniState>(find.byType(TaramaEkrani));
+      await bas(tester, 'Sesli komut ver');
+      expect(platform.dinlemeSayisi, 1);
+      // Dinleme sürerken "Sil"e basılır: sesli akış biter, ama silme
+      // penceresi açık kalır. İki iş üst üste biner.
+      await bas(tester, 'Sil');
+      expect(find.text('Hayır'), findsOneWidget);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.tap(find.text('Hayır'));
+      await bekle(tester, adim: 30);
+      expect(platform.soylenenler.last, 'Tamam, silmedim.');
+      // Kamera yeni kodları okumaya devam edebilmeli.
+      expect(durum.mesgulMu, isFalse);
+      await uygulamayiKapat(tester);
+    }, variant: android);
+
     testWidgets('liste satırındaki "Sil" ekranda Evet/Hayır sorar', (
       tester,
     ) async {

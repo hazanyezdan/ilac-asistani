@@ -107,9 +107,6 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// Bildirime dokunulma zamanı: doğru ilaç kontrolü 2 saat geçerlidir.
   DateTime _sonBildirimZamani = DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// TalkBack açık mı? Ekrandaki açıklamalar buna göre değişir.
-  bool _ekranOkuyucuAcik = false;
-
   IlacVeritabani _ilaclar = IlacVeritabani({});
   Ajanda _ajanda = Ajanda();
 
@@ -131,8 +128,17 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// "Hatırlatmalarım" düğmesi listeye kaydırmak için kullanır.
   final GlobalKey _listeBasligi = GlobalKey();
 
-  /// Bir soru-cevap sürerken kamera yeni kodları yok sayar.
-  bool _mesgul = true;
+  /// Süren iş (soru-cevap, okuma, pencere) sayısı. İşler üst üste
+  /// binebildiği için (ör. dinlerken "Sil"e basılması) bir sayaç tutulur;
+  /// tek bir açık/kapalı bilgisi tutulsaydı biten ilk iş, sürmekte olan
+  /// ikinciyi yok sayabilir ya da uygulama sonsuza dek meşgul kalabilirdi.
+  int _surenIsler = 0;
+
+  /// Açılış bitmediyse ya da bir iş sürüyorsa kamera yeni kodları yok sayar.
+  bool get _mesgul => !_acilisBitti || _surenIsler > 0;
+
+  /// "Sesli komut ver" ile başlatılan sesli akış sürüyor mu?
+  bool _sesliAkis = false;
   bool _kameraIzniVar = false;
   bool _mikrofonVar = false;
 
@@ -197,14 +203,6 @@ class TaramaEkraniState extends State<TaramaEkrani>
     }
   }
 
-  /// TalkBack açılıp kapanınca konuşma yolu değişir. Uygulama bunu
-  /// kendiliğinden anlatmaz; yalnızca ekrandaki açıklamalar güncellenir.
-  @override
-  void didChangeAccessibilityFeatures() {
-    final acik = _ses.ekranOkuyucuAcik;
-    if (acik != _ekranOkuyucuAcik) setState(() => _ekranOkuyucuAcik = acik);
-  }
-
   /// "Tekrar denemek için ..." gibi cümlelerde dinlemenin nasıl başlatılacağı.
   String get _dinlemeTarifi => 'Sesli komut ver düğmesine basın';
 
@@ -218,7 +216,6 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// izni de "Sesli komut ver"e ilk basışta istenir.
   Future<void> _baslat() async {
     await _ses.hazirla();
-    _ekranOkuyucuAcik = _ses.ekranOkuyucuAcik;
     _bipAcik = await _ayarlar.bipAcikMi();
     _ikiKezDokunma = await _ayarlar.ikiKezDokunmaAcikMi();
     _ilaclar = await IlacVeritabani.yukle();
@@ -237,7 +234,6 @@ class TaramaEkraniState extends State<TaramaEkrani>
     }
 
     final acilis = await _servis.acilisBildirimi();
-    _mesgul = false;
     _acilisBitti = true;
     _aramaIpucu.sifirla(DateTime.now());
     _yaziOkumaZamani.sifirla(DateTime.now());
@@ -329,7 +325,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// sesli açıklayarak ister. Tam zamanlı izin yoksa uyarı metni döner.
   Future<String> _bildirimIzinleriniAl() async {
     if (!await _servis.bildirimIzniVarMi()) {
-      await _ses.soyle(
+      await _konus(
         'Hatırlatmaları gösterebilmem için bildirim izni gerekiyor. Şimdi '
         'açılacak pencerede izin ver düğmesine dokunun.',
       );
@@ -341,7 +337,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
       }
     }
     if (!await _servis.tamZamanliIzinVarMi()) {
-      await _ses.soyle(
+      await _konus(
         'Hatırlatmanın tam saatinde gelmesi için alarmlar ve hatırlatıcılar '
         'izni gerekiyor. Şimdi bir ayar ekranı açılacak. Oradaki izin ver '
         'anahtarını açın, sonra geri tuşuna basın.',
@@ -443,12 +439,11 @@ class TaramaEkraniState extends State<TaramaEkrani>
 
   /// Bir soru-cevap akışını, kameranın araya girmesini engelleyerek çalıştırır.
   Future<void> _mesgulken(Future<void> Function() is_) async {
-    final onceki = _mesgul;
-    _mesgul = true;
+    _surenIsler++;
     try {
       await is_();
     } finally {
-      _mesgul = onceki;
+      _surenIsler--;
     }
   }
 
@@ -827,6 +822,11 @@ class TaramaEkraniState extends State<TaramaEkrani>
     if (yanit.actionId != null) {
       final h = await _servis.eylemIsle(yanit.actionId, yanit.payload);
       await _ajandayiTazele();
+      // Bildirimdeki düğmeyle cevaplandıysa ekrandaki Aldım/Ertele kalkar.
+      if (h != null && _bekleyenHatirlatma?.id == h.id) {
+        if (yanit.actionId == aldimEylemi) _sonBildirimId = null;
+        if (mounted) setState(() => _bekleyenHatirlatma = null);
+      }
       if (h != null) {
         await _konus(
           yanit.actionId == aldimEylemi
@@ -875,26 +875,35 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// ekrana iki kez dokununca) dinlemeye başlar. Mikrofon yalnızca burada
   /// açılır.
   Future<void> _dinlemeyiBaslat() async {
-    if (_mesgul) {
-      // Uygulama konuşuyorsa susturur; sesli bir soru akışı sürüyorsa o akış
-      // kendisi dinlemeye geçer.
+    if (_sesliAkis) {
+      // Sesli bir akış zaten sürüyorsa (dinliyor ya da soru soruyorsa) ikinci
+      // basış onu susturur; akış kendisi dinlemeye geçer ya da biter.
       await _ses.sustur();
       return;
     }
-    await _mesgulken(() async {
-      if (!_mikrofonVar) {
-        await _mikrofonIzniniAl();
-        if (!_mikrofonVar) return;
-      }
-      unawaited(Vibration.vibrate(duration: 100));
-      if (mounted) setState(() => _durum = 'Dinliyorum...');
-      final cevap = await _ses.dinle();
-      if (cevap == null) {
-        await _konus('Bir şey duyamadım. Tekrar denemek için $_dinlemeTarifi.');
-      } else {
-        await _komutIsle(cevap);
-      }
-    });
+    // Uygulama o sırada bir şey okuyorsa (ör. ilacın adı) tek basış yeter:
+    // okuma kesilir ve hemen dinlemeye geçilir.
+    _sesliAkis = true;
+    try {
+      await _mesgulken(_sesliKomutAl);
+    } finally {
+      _sesliAkis = false;
+    }
+  }
+
+  Future<void> _sesliKomutAl() async {
+    if (!_mikrofonVar) {
+      await _mikrofonIzniniAl();
+      if (!_mikrofonVar) return;
+    }
+    unawaited(Vibration.vibrate(duration: 100));
+    if (mounted) setState(() => _durum = 'Dinliyorum...');
+    final cevap = await _ses.dinle();
+    if (cevap == null) {
+      await _konus('Bir şey duyamadım. Tekrar denemek için $_dinlemeTarifi.');
+    } else {
+      await _komutIsle(cevap);
+    }
   }
 
   Future<void> _komutIsle(String metin) async {
@@ -1012,6 +1021,9 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// Testlerde kamerasız karekod okutmak için.
   @visibleForTesting
   Future<void> karekodOkundu(String ham) => _ilaciTanit(ham);
+
+  @visibleForTesting
+  bool get mesgulMu => _mesgul;
 
   Future<void> _fener({bool? acilsin}) async {
     final durum = _kamera.value.torchState;
@@ -1455,7 +1467,11 @@ class TaramaEkraniState extends State<TaramaEkrani>
         : 'Kamera açılamadı.';
     if (!_izinUyarisiSoylendi) {
       _izinUyarisiSoylendi = true;
-      unawaited(_ses.soyle(metin));
+      // Ekran çizilirken değil, çizim bittikten sonra söylenir ve durum
+      // kutusuna da yazılır (Tekrar söyle ile yeniden dinlenebilir).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_konus(metin));
+      });
     }
     return Center(
       child: SingleChildScrollView(

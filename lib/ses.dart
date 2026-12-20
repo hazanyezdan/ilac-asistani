@@ -59,6 +59,7 @@ class SesServisi {
   bool get sttHazir => _sttHazir;
 
   bool _konusuyor = false;
+  int _konusmaSirasi = 0;
   bool get konusuyor => _konusuyor;
 
   Completer<String?>? _dinlemeSonucu;
@@ -200,11 +201,15 @@ class SesServisi {
   /// ver" düğmesine basınca) açılır.
   Future<void> soyle(String metin) async {
     await sustur();
+    // Bu konuşma araya giren yeni bir konuşmayla kesilirse, bittiğinde
+    // "konuşmuyor" bilgisini yalnızca en son başlayan konuşma verir; yoksa
+    // ikinci konuşma sürerken kamera kod okumaya ve bip çalmaya başlardı.
+    final sira = ++_konusmaSirasi;
     _konusuyor = true;
     try {
       await duyurucu.duyur(metin);
     } finally {
-      _konusuyor = false;
+      if (sira == _konusmaSirasi) _konusuyor = false;
     }
   }
 }
