@@ -132,7 +132,7 @@ class SahtePlatform {
               'notificationLaunchedApp': true,
               'notificationResponse': {
                 'notificationResponseType': 0,
-                'id': 1,
+                'notificationId': 1,
                 'payload': yuk,
               },
             };

@@ -11,15 +11,8 @@ import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'duyurucu.dart';
-import 'komutlar.dart';
-import 'turkce.dart';
 
 class SesServisi {
-  /// Uygulama konuşurken kullanıcı araya girerse sussun mu?
-  /// Kısa cümlelerde gereksiz "bip" sesleri olmasın diye yalnızca en az
-  /// bu kadar kelimelik cümlelerde araya girme dinlenir.
-  static const int sozKesmeIcinEnAzKelime = 6;
-
   /// TalkBack açıkken dinlemeye başlamadan önce beklenen süre: TalkBack'in
   /// "iki kez dokun" sonrası kendi geri bildirimi mikrofona karışmasın.
   static const Duration ekranOkuyucuSonrasiBekleme = Duration(
@@ -200,83 +193,18 @@ class SesServisi {
     return null;
   }
 
-  /// Metni sesli söyler.
+  /// Metni sesli söyler ve bitene kadar bekler.
   ///
-  /// TalkBack açıksa duyuru TalkBack'e verilir ve araya girme dinlenmez
-  /// (mikrofon TalkBack'i duyacağı için). TalkBack kapalıyken uzun
-  /// cümlelerde konuşurken mikrofonu da dinler. Kullanıcı araya girip
-  /// konuşursa uygulama hemen susar ve kullanıcının söylediğini döner.
-  /// Araya girilmezse `null` döner.
-  Future<String?> soyle(String metin, {bool kesilebilir = true}) async {
+  /// TalkBack açıksa duyuru TalkBack'e verilir. Konuşurken mikrofon
+  /// açılmaz: mikrofon yalnızca [dinle] çağrılınca (kullanıcı "Sesli komut
+  /// ver" düğmesine basınca) açılır.
+  Future<void> soyle(String metin) async {
     await sustur();
-    final kesmeDinlensin =
-        kesilebilir &&
-        _sttHazir &&
-        !ekranOkuyucuAcik &&
-        kelimeler(metin).length >= sozKesmeIcinEnAzKelime;
-
     _konusuyor = true;
-    var kesildi = false;
-    Future<String?>? kesme;
-    if (kesmeDinlensin) {
-      kesme = _arayaGirmeyiDinle(metin, () {
-        kesildi = true;
-        unawaited(duyurucu.sustur());
-      });
-    }
     try {
       await duyurucu.duyur(metin);
     } finally {
       _konusuyor = false;
     }
-    if (kesme == null) return null;
-    if (!kesildi) {
-      await _oturumuKapat();
-      await kesme;
-      return null;
-    }
-    // Kullanıcı konuşmayı kesti; sözünü bitirmesini bekle.
-    return kesme.timeout(const Duration(seconds: 10), onTimeout: () => null);
-  }
-
-  Future<String?> _arayaGirmeyiDinle(String soylenen, VoidCallback kes) async {
-    var kesildi = false;
-    // Android tanıyıcı kısa bir sessizlikte kendiliğinden durur; konuşma
-    // sürdüğü sürece birkaç kez yeniden başlatılır.
-    for (var deneme = 0; deneme < 3 && (_konusuyor || kesildi); deneme++) {
-      _sonucIsleyici = (metin, son) {
-        // Mikrofon uygulamanın kendi sesini de duyar; onu ayıkla.
-        final kullaniciSozu = yankidanArindir(metin, soylenen);
-        if (!kesildi && sozKesmeyeYeterMi(kullaniciSozu)) {
-          kesildi = true;
-          kes();
-        }
-        if (kesildi) {
-          _sonDuyulan = kullaniciSozu;
-          if (son) _tamamla(kullaniciSozu);
-        } else if (son) {
-          _tamamla(null);
-        }
-      };
-      try {
-        await _dinlemeyeBasla(
-          const Duration(seconds: 30),
-          const Duration(seconds: 2),
-        );
-      } catch (_) {
-        return null;
-      }
-      // Dinleme başlarken konuşma bitmiş olabilir; mikrofonu açık bırakma.
-      if (!_konusuyor && !kesildi) {
-        await _oturumuKapat();
-        return null;
-      }
-      final sonuc = await _dinlemeSonucu!.future;
-      if (kesildi) {
-        await _oturumuKapat();
-        return sonuc;
-      }
-    }
-    return null;
   }
 }

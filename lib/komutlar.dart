@@ -163,20 +163,3 @@ Komut komutuTani(String cumle) {
   }
   return const Komut(KomutTuru.bilinmiyor);
 }
-
-/// Uygulama konuşurken mikrofon uygulamanın kendi sesini de duyar.
-/// Duyulan kelimelerden, o an söylenen metinde geçenleri çıkarır;
-/// geriye kalan kullanıcının kendi sözüdür.
-String yankidanArindir(String duyulan, String soylenen) {
-  final soylenenler = kelimeler(soylenen).toSet();
-  return kelimeler(duyulan).where((k) => !soylenenler.contains(k)).join(' ');
-}
-
-/// Araya girilen söz, konuşmayı kesmeye yetecek kadar anlamlı mı?
-/// Tanınan bir komut, evet/hayır ya da en az iki yeni kelime olmalı.
-bool sozKesmeyeYeterMi(String kullaniciSozu) {
-  if (kullaniciSozu.trim().isEmpty) return false;
-  return komutuTani(kullaniciSozu).tur != KomutTuru.bilinmiyor ||
-      yanitiAnla(kullaniciSozu) != Yanit.belirsiz ||
-      kelimeler(kullaniciSozu).length >= 2;
-}
