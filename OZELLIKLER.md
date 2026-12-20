@@ -19,7 +19,7 @@ Türkçe konuşan bir Flutter uygulamasıdır. Nasıl kurulup çalıştırılaca
 | Mikrofon iznini sesle anlatır | Neden gerektiğini ve açılacak pencerede hangi düğmeye dokunulacağını söyler, sonra Android izin penceresini açar. |
 | Kamera iznini **sesle sorar** | “Kameraya izin vermek istiyor musunuz? Evet ya da hayır deyin.” “Evet” derseniz izin penceresini açar; “hayır” derseniz kamera kapalı kalır ve sonra “kamera izni” diyerek açabileceğinizi söyler. |
 | İzin verilmezse yol gösterir | Telefonun Ayarlar > Uygulamalar > İlaç Asistanı > İzinler bölümünden nasıl açılacağını söyler. Kamera izni kalıcı olarak reddedilmişse ayarları kendisi açar. |
-| Türkçe ses yoksa uyarır | Telefonda Türkçe metin okuma sesi yüklü değilse ekranın en üstünde büyük sarı çerçeveli bir uyarı çıkar ve yükleme yolu anlatılır: Ayarlar > Metin okuma > Google > Ses verilerini yükle > Türkçe. “Ses ayarlarını aç” düğmesi o ekranı açar. Ayarlardan geri dönünce yeniden kontrol eder. |
+| Türkçe ses yoksa uyarır | Telefonda Türkçe metin okuma sesi yüklü değilse ekranda amber çerçeveli, uyarı simgeli ve “Uyarı:” yazılı büyük bir kutu çıkar ve yükleme yolu anlatılır: Ayarlar > Metin okuma > Google > Ses verilerini yükle > Türkçe. “Ses ayarlarını aç” düğmesi o ekranı açar. Ayarlardan geri dönünce yeniden kontrol eder. |
 | Hazır olduğunu söyler | “İlaç Asistanı hazır. İlacın karekodunu kameraya tutun.” ve sesli komutun nasıl verileceği. |
 
 Android'in kendi izin pencereleri sesle cevaplanamaz; bu yüzden uygulama ne
@@ -283,8 +283,9 @@ karşılaştırıp her ilaç için söyler:
   - Saat söylenmezse ve tek hatırlatma varsa onu siler; birden fazlaysa hangisi
     olduğunu sorar.
 - **“aldım”** kayıtları da saklanır (en son 500 kayıt).
-- Ekranın altındaki **“Hatırlatmalarım”** listesi büyük yazıyla durur; her
-  satırda büyük bir **“Sil”** düğmesi vardır. TalkBack satırı “Her gün sabah
+- Ekranın altındaki **“Hatırlatmalarım”** listesi büyük yazıyla durur ve
+  ilacın uzun adı yerine kısa adını gösterir (“09:00  Coraspin 100
+  miligram”); her satırda büyük bir **“Sil”** düğmesi vardır. TalkBack satırı “Her gün sabah
   saat 09:00, Coraspin 100 miligram” diye okur.
 
 ---
@@ -300,9 +301,18 @@ karşılaştırıp her ilaç için söyler:
   ver” düğmesi kullanılır; uygulama bunu açılışta sesle anlatır.
 - TalkBack açıkken mikrofon, TalkBack'in sesi karışmasın diye kısa bir
   beklemeden sonra açılır.
-- Ekran: siyah zemin, beyaz yazı, büyük (26 punto) metin, büyük sarı düğmeler
-  (72 piksel yükseklik). Her düğmenin TalkBack için ne yaptığını anlatan bir
-  açıklaması vardır.
+- Ekran: koyu antrasit zemin, beyaz yazı, açık mavi büyük düğmeler. Bütün
+  renkler `lib/tema.dart` dosyasında toplanmıştır. Yazı/zemin kontrastı en
+  az 7:1, düğme ve çerçeve kontrastı en az 3:1'dir (oranların tablosu
+  README'de). Yazılar en az 22 punto, düğmeler en az 72 piksel
+  yüksekliğindedir; telefonun yazı büyütme ayarı açıkken de ekran taşmaz.
+  Her düğmenin TalkBack için ne yaptığını anlatan bir açıklaması vardır.
+- Bilgi yalnızca renkle verilmez: uyarılarda simge ve “Uyarı:” yazısı,
+  kullanılamayan düğmelerde “(kullanılamıyor)”, ayarlarda “Şu an: Açık /
+  Kapalı” yazısı vardır.
+- Durum yazısı kameranın hemen altında, kaydırılan listeden ayrı bir kutuda
+  durur; alttaki liste ne kadar uzun olursa olsun kesilmez ya da kameranın
+  arkasında kalmaz.
 - Kamera alanı TalkBack'te tek bir açıklama olarak okunur: “Kamera açık.
   İlacın karekodunu ya da barkodunu telefonun arkasına doğru tutun.”
 - Mikrofon yoksa onaylar (ör. silme) ekranda büyük “Evet / Hayır” penceresiyle

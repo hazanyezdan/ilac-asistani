@@ -194,15 +194,70 @@ düğmesine basın) ve şunlardan birini söyleyin. TalkBack açıksa aşağıda
 
 ### Ekran
 
-- Siyah zemin, beyaz yazı, büyük sarı düğmeler.
-- Altta **“Hatırlatmalarım”** listesi büyük yazıyla durur; her satırda
-  “Sil” düğmesi vardır. TalkBack satırı “Her gün sabah saat 09:00, majezik…”
-  diye okur.
+Ekran üç bölümden oluşur:
+
+1. **Kamera alanı** (üstte): ekran yüksekliğinin sabit %30'unu kaplar ve
+   kendi alanının dışına taşmaz.
+2. **Durum kutusu** (kameranın hemen altında): uygulamanın son söylediği
+   cümle burada büyük yazıyla durur. Bu kutu kaydırılan listenin parçası
+   değildir; bu yüzden aşağıda ne kadar hatırlatma olursa olsun **her zaman
+   tamamen görünür**. Cümle çok uzunsa (ya da telefonun yazı büyütme ayarı
+   çok yüksekse) kutunun kendi içinde kaydırılır.
+3. **Kaydırılabilir alan** (altta): düğmeler, bip ayarı ve
+   **“Hatırlatmalarım”** listesi. Listede ilacın uzun adı yerine kısa,
+   okunur adı görünür (“09:00  Coraspin 100 miligram”); her satırda “Sil”
+   düğmesi vardır. TalkBack satırı “Her gün sabah saat 09:00, Coraspin 100
+   miligram” diye okur.
+
+#### Renkler ve okunabilirlik
+
+Bütün renkler ve yazı boyutları tek bir dosyada, `lib/tema.dart` içinde
+toplanmıştır. Kurallar:
+
+- Yazı ile arka planı arasındaki kontrast **en az 7:1** (WCAG AAA),
+  düğme ve çerçevelerin arka plana kontrastı **en az 3:1**.
+- Bilgi **hiçbir zaman yalnızca renkle verilmez**: uyarılarda simge ve
+  “Uyarı:” yazısı, kullanılamayan düğmelerde “(kullanılamıyor)” yazısı,
+  açık/kapalı ayarlarında “Şu an: Açık / Kapalı” yazısı vardır.
+- Yazılar **en az 22 punto**, düğmeler **en az 72 piksel** yüksekliğindedir.
+  Düğme yazıları sığmazsa alt satıra geçer; telefonun yazı büyütme ayarı
+  açıkken de ekran taşmaz (testlerde 1×, 1,5× ve 2× yazı boyutuyla
+  denetlenir).
+
+| Renk | Kod | Nerede |
+| --- | --- | --- |
+| Zemin | `#0F1419` | Ekranın arka planı (koyu antrasit) |
+| Kart | `#1B232C` | Durum kutusu, hatırlatma satırları, uyarı kutusu |
+| Yazı | `#FFFFFF` | Ana yazılar |
+| İkincil yazı | `#D5DEE7` | Açıklamalar |
+| Vurgu | `#8CD2FF` | Ana düğmelerin zemini, çerçeveler (açık mavi) |
+| Vurgu üstü yazı | `#06121C` | Ana düğmelerin yazısı ve simgesi |
+| Uyarı | `#FFCF5C` | Uyarı ve başlıklar (amber) |
+| Pasif çerçeve | `#8A98A6` | Kullanılamayan düğmenin çerçevesi |
+| Kamera zemini | `#000000` | Kamera kapalıyken kamera alanı |
+
+Kullanılan renk çiftlerinin kontrast oranları (WCAG formülüyle hesaplandı;
+`test/tema_test.dart` her çifti otomatik olarak denetler):
+
+| Renk çifti | Ön plan | Arka plan | Oran | Gereken |
+| --- | --- | --- | --- | --- |
+| Yazı / zemin | `#FFFFFF` | `#0F1419` | **18.51:1** | 7:1 |
+| İkincil yazı / zemin | `#D5DEE7` | `#0F1419` | **13.60:1** | 7:1 |
+| Yazı / kart | `#FFFFFF` | `#1B232C` | **15.87:1** | 7:1 |
+| İkincil yazı / kart (kullanılamayan düğme yazısı da) | `#D5DEE7` | `#1B232C` | **11.66:1** | 7:1 |
+| Ana düğme yazısı / ana düğme | `#06121C` | `#8CD2FF` | **11.50:1** | 7:1 |
+| Uyarı yazısı / zemin | `#FFCF5C` | `#0F1419` | **12.63:1** | 7:1 |
+| Uyarı yazısı / kart | `#FFCF5C` | `#1B232C` | **10.83:1** | 7:1 |
+| Yazı / kamera alanı | `#FFFFFF` | `#000000` | **21.00:1** | 7:1 |
+| Ana düğme / zemin | `#8CD2FF` | `#0F1419` | **11.26:1** | 3:1 |
+| Çerçeve / kart | `#8CD2FF` | `#1B232C` | **9.66:1** | 3:1 |
+| Pasif düğme çerçevesi / zemin | `#8A98A6` | `#0F1419` | **6.28:1** | 3:1 |
 
 ## Kod ne yapıyor? (basitçe)
 
 | Dosya | Ne işe yarar |
 | --- | --- |
+| `lib/tema.dart` | Bütün renkler, yazı boyutları, tema ve kontrast oranı hesabı. |
 | `lib/main.dart` | Ekran ve konuşma akışları: izinler, karekod okuma, hatırlatma kurma, silme, aldım/ertele, sesli komutlar. |
 | `lib/ses.dart` | Dinleme (`speech_to_text`, `tr_TR`), Türkçe ses kontrolü ve araya girince susma. Konuşmayı `Duyurucu` üzerinden yapar. |
 | `lib/duyurucu.dart` | **Tek karar noktası:** TalkBack açıksa duyuruyu TalkBack'e (`SemanticsService`), kapalıysa `flutter_tts`'e verir. |
@@ -221,7 +276,7 @@ düğmesine basın) ve şunlardan birini söyleyin. TalkBack açıksa aşağıda
 | `lib/turkce.dart` | Türkçe küçük harf, kelimelere bölme, “09:00'da / 20:00'de” ekleri. |
 | `assets/ilaclar.tsv` | ~18 bin ilacın barkodu ve adı (TİTCK listesinden). |
 | `tool/ilac_listesi_guncelle.py` | İlaç listesini güncellemek için betik. |
-| `test/` | Birim testleri. |
+| `test/` | Birim testleri; `test/ekran_test.dart` ekran düzenini ve yazı büyütmeyi, `test/tema_test.dart` renk kontrastlarını denetler. |
 
 ### Saat nasıl anlaşılıyor?
 

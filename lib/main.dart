@@ -16,6 +16,7 @@ import 'karekod.dart';
 import 'komutlar.dart';
 import 'saat_ayristir.dart';
 import 'ses.dart';
+import 'tema.dart';
 import 'turkce.dart';
 import 'yazi_eslestirme.dart';
 import 'yazi_okuyucu.dart';
@@ -34,17 +35,8 @@ class IlacAsistaniApp extends StatelessWidget {
     return MaterialApp(
       title: 'İlaç Asistanı',
       debugShowCheckedModeBanner: false,
-      // Az gören kullanıcılar için yüksek kontrastlı koyu tema.
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        colorScheme: const ColorScheme.dark(
-          primary: Colors.yellow,
-          onPrimary: Colors.black,
-          surface: Colors.black,
-          onSurface: Colors.white,
-        ),
-        scaffoldBackgroundColor: Colors.black,
-      ),
+      // Az gören kullanıcılar için yüksek kontrastlı koyu tema (lib/tema.dart).
+      theme: uygulamaTemasi(),
       home: const TaramaEkrani(),
     );
   }
@@ -441,15 +433,24 @@ class _TaramaEkraniState extends State<TaramaEkrani>
     final sonuc = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        content: Text(soru, style: const TextStyle(fontSize: 24)),
+        content: Text(
+          soru,
+          style: const TextStyle(fontSize: YaziBoyutu.normal),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Hayır', style: TextStyle(fontSize: 24)),
+            child: const Text(
+              'Hayır',
+              style: TextStyle(fontSize: YaziBoyutu.buyuk),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Evet', style: TextStyle(fontSize: 24)),
+            child: const Text(
+              'Evet',
+              style: TextStyle(fontSize: YaziBoyutu.buyuk),
+            ),
           ),
         ],
       ),
@@ -985,25 +986,42 @@ class _TaramaEkraniState extends State<TaramaEkrani>
   // Ekran
   // ---------------------------------------------------------------------
 
+  /// Kamera alanı ekran yüksekliğinin bu oranını kaplar.
+  static const _kameraOrani = 0.3;
+
+  /// Durum yazısının kutusu en fazla ekranın bu oranı kadar uzar; daha uzun
+  /// yazı kutunun içinde kaydırılır. Böylece hiçbir zaman başka bir alanın
+  /// arkasında kalmaz.
+  static const _durumEnFazlaOrani = 0.3;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('İlaç Asistanı'),
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.yellow,
-      ),
+      appBar: AppBar(title: const Text('İlaç Asistanı')),
       // Ekranın herhangi bir yerine iki kez dokununca dinlemeye başlar.
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onDoubleTap: _dinlemeyiBaslat,
         child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 2, child: _kameraAlani()),
-              Expanded(flex: 3, child: _altBolum()),
-            ],
+          child: LayoutBuilder(
+            builder: (context, alan) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Kamera sabit yükseklikte ve kendi alanının dışına
+                // taşmayacak şekilde kırpılır.
+                SizedBox(
+                  height: alan.maxHeight * _kameraOrani,
+                  child: ClipRect(child: _kameraAlani()),
+                ),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: alan.maxHeight * _durumEnFazlaOrani,
+                  ),
+                  child: _durumPaneli(),
+                ),
+                Expanded(child: _altBolum()),
+              ],
+            ),
           ),
         ),
       ),
@@ -1024,18 +1042,69 @@ class _TaramaEkraniState extends State<TaramaEkrani>
       image: true,
       onTap: _dinlemeyiBaslat,
       child: ExcludeSemantics(
-        child: _kameraIzniVar
-            ? MobileScanner(
-                controller: _kamera,
-                onDetect: _kodOkundu,
-                errorBuilder: _hataEkrani,
-              )
-            : const Center(
-                child: Text(
-                  'Kamera kapalı',
-                  style: TextStyle(fontSize: 26, color: Colors.white),
+        child: ColoredBox(
+          color: Renkler.kameraArka,
+          child: _kameraIzniVar
+              ? MobileScanner(
+                  controller: _kamera,
+                  onDetect: _kodOkundu,
+                  errorBuilder: _hataEkrani,
+                )
+              : const Center(
+                  child: _SimgeliYazi(
+                    simge: Icons.videocam_off,
+                    yazi: 'Kamera kapalı',
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
+  /// Kameranın hemen altındaki durum kutusu: "Dinliyorum" göstergesi ve
+  /// son söylenen cümle. Kaydırılan listenin parçası değildir.
+  Widget _durumPaneli() {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: Renkler.yuzey,
+        border: Border(
+          top: BorderSide(color: Renkler.vurgu, width: 3),
+          bottom: BorderSide(color: Renkler.vurgu, width: 3),
+        ),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ValueListenableBuilder<bool>(
+              valueListenable: _ses.dinliyor,
+              builder: (context, dinliyor, _) => dinliyor
+                  ? const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: _SimgeliYazi(
+                        simge: Icons.mic,
+                        yazi: 'Dinliyorum...',
+                        renk: Renkler.uyari,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            Semantics(
+              label: 'Son durum',
+              child: Text(
+                _durum,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: YaziBoyutu.buyuk,
+                  fontWeight: FontWeight.bold,
+                  color: Renkler.yazi,
                 ),
               ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1046,76 +1115,28 @@ class _TaramaEkraniState extends State<TaramaEkrani>
       padding: const EdgeInsets.all(16),
       children: [
         if (!_ses.turkceSesHazir) _turkceSesUyarisi(),
-        ValueListenableBuilder<bool>(
-          valueListenable: _ses.dinliyor,
-          builder: (context, dinliyor, _) => dinliyor
-              ? const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    '🎤 Dinliyorum...',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 26, color: Colors.yellow),
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-        Semantics(
-          label: 'Son durum',
-          child: Text(
-            _durum,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
         _BuyukDugme(
           yazi: 'Sesli komut ver',
           ipucu: 'Dinlemeye başlar. Örneğin ajandamı oku diyebilirsiniz.',
           simge: Icons.mic,
           onPressed: _dinlemeyiBaslat,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         _BuyukDugme(
           yazi: 'Tekrar söyle',
           ipucu: 'Son okunan bilgiyi yeniden sesli söyler',
           simge: Icons.volume_up,
           onPressed: _tekrarSoyle,
         ),
-        const SizedBox(height: 8),
-        ValueListenableBuilder<MobileScannerState>(
-          valueListenable: _kamera,
-          builder: (context, durum, _) {
-            final acik = durum.torchState == TorchState.on;
-            return _BuyukDugme(
-              yazi: acik ? 'Feneri kapat' : 'Feneri aç',
-              ipucu:
-                  'Karanlıkta okumayı kolaylaştırmak için '
-                  'telefonun ışığını açar veya kapatır',
-              simge: acik ? Icons.flashlight_off : Icons.flashlight_on,
-              onPressed:
-                  !_kameraIzniVar || durum.torchState == TorchState.unavailable
-                  ? null
-                  : () => _fener(acilsin: !acik),
-            );
-          },
-        ),
-        const SizedBox(height: 8),
-        SwitchListTile(
-          value: _bipAcik,
+        const SizedBox(height: 12),
+        _fenerDugmesi(),
+        const SizedBox(height: 12),
+        _AyarAnahtari(
+          baslik: 'Bip sesiyle yönlendirme',
+          aciklama:
+              'Kod görünüp okunamadığında bip çalar; kod yaklaştıkça hızlanır.',
+          acik: _bipAcik,
           onChanged: (acik) => _mesgulken(() => _bipAyarla(acik)),
-          activeThumbColor: Colors.yellow,
-          title: const Text(
-            'Bip sesiyle yönlendirme',
-            style: TextStyle(fontSize: 24, color: Colors.white),
-          ),
-          subtitle: const Text(
-            'Kod görünüp okunamadığında bip çalar; kod yaklaştıkça hızlanır.',
-            style: TextStyle(fontSize: 18, color: Colors.white70),
-          ),
         ),
         const SizedBox(height: 24),
         Semantics(
@@ -1123,9 +1144,9 @@ class _TaramaEkraniState extends State<TaramaEkrani>
           child: Text(
             'Hatırlatmalarım (${hatirlatmalar.length})',
             style: const TextStyle(
-              fontSize: 28,
+              fontSize: YaziBoyutu.baslik,
               fontWeight: FontWeight.bold,
-              color: Colors.yellow,
+              color: Renkler.uyari,
             ),
           ),
         ),
@@ -1134,39 +1155,63 @@ class _TaramaEkraniState extends State<TaramaEkrani>
           const Text(
             'Kurulu hatırlatma yok. Bir ilacın karekodunu okutunca '
             'hatırlatma kurmak isteyip istemediğinizi soracağım.',
-            style: TextStyle(fontSize: 22, color: Colors.white),
+            style: TextStyle(
+              fontSize: YaziBoyutu.normal,
+              color: Renkler.ikincilYazi,
+            ),
           ),
         for (final h in hatirlatmalar) _hatirlatmaSatiri(h),
       ],
     );
   }
 
+  Widget _fenerDugmesi() {
+    return ValueListenableBuilder<MobileScannerState>(
+      valueListenable: _kamera,
+      builder: (context, durum, _) {
+        final acik = durum.torchState == TorchState.on;
+        return _BuyukDugme(
+          yazi: acik ? 'Feneri kapat' : 'Feneri aç',
+          ipucu:
+              'Karanlıkta okumayı kolaylaştırmak için '
+              'telefonun ışığını açar veya kapatır',
+          simge: acik ? Icons.flashlight_off : Icons.flashlight_on,
+          onPressed:
+              !_kameraIzniVar || durum.torchState == TorchState.unavailable
+              ? null
+              : () => _fener(acilsin: !acik),
+        );
+      },
+    );
+  }
+
   /// Telefonda Türkçe ses yoksa en üstte duran büyük uyarı.
+  /// Uyarı yalnızca renkle değil, simge ve yazıyla da belirtilir.
   Widget _turkceSesUyarisi() {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.yellow, width: 4),
+        color: Renkler.yuzey,
+        border: Border.all(color: Renkler.uyari, width: 4),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Türkçe ses yüklü değil',
-            style: TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.bold,
-              color: Colors.yellow,
-            ),
+          const _SimgeliYazi(
+            simge: Icons.warning_amber_rounded,
+            yazi: 'Uyarı: Türkçe ses yüklü değil',
+            renk: Renkler.uyari,
+            boyut: YaziBoyutu.cokBuyuk,
+            hizala: false,
           ),
           const SizedBox(height: 8),
           const Text(
             'Uygulamanın Türkçe konuşabilmesi için telefona Türkçe ses '
             'yükleyin:\nAyarlar > Metin okuma > Google > Ses verilerini '
             'yükle > Türkçe',
-            style: TextStyle(fontSize: 24, color: Colors.white),
+            style: TextStyle(fontSize: YaziBoyutu.normal, color: Renkler.yazi),
           ),
           const SizedBox(height: 12),
           _BuyukDugme(
@@ -1188,12 +1233,12 @@ class _TaramaEkraniState extends State<TaramaEkrani>
   }
 
   Widget _hatirlatmaSatiri(Hatirlatma h) {
-    final ad = h.ilacAdi ?? 'İlaç';
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.white, width: 2),
+        color: Renkler.yuzey,
+        border: Border.all(color: Renkler.vurgu, width: 2),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -1205,8 +1250,12 @@ class _TaramaEkraniState extends State<TaramaEkrani>
                 '${h.okunacakAd}',
             child: ExcludeSemantics(
               child: Text(
-                '${h.saatYazisi}  $ad',
-                style: const TextStyle(fontSize: 24, color: Colors.white),
+                '${h.saatYazisi}  ${h.okunacakAd}',
+                style: const TextStyle(
+                  fontSize: YaziBoyutu.buyuk,
+                  fontWeight: FontWeight.bold,
+                  color: Renkler.yazi,
+                ),
               ),
             ),
           ),
@@ -1215,15 +1264,18 @@ class _TaramaEkraniState extends State<TaramaEkrani>
             label: 'Saat ${h.saatYazisi} hatırlatmasını sil',
             button: true,
             excludeSemantics: true,
-            child: OutlinedButton.icon(
+            child: OutlinedButton(
               onPressed: () => _mesgulken(() => _silOnayla(h)),
-              icon: const Icon(Icons.delete, size: 32),
-              label: const Text('Sil', style: TextStyle(fontSize: 24)),
               style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(56),
-                foregroundColor: Colors.yellow,
-                side: const BorderSide(color: Colors.yellow, width: 2),
+                minimumSize: const Size.fromHeight(enKucukDugmeYuksekligi),
+                foregroundColor: Renkler.yazi,
+                side: const BorderSide(color: Renkler.vurgu, width: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
               ),
+              child: const _SimgeliYazi(simge: Icons.delete, yazi: 'Sil'),
             ),
           ),
         ],
@@ -1241,19 +1293,61 @@ class _TaramaEkraniState extends State<TaramaEkrani>
       unawaited(_ses.soyle(metin, kesilebilir: false));
     }
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          metin,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 24, color: Colors.white),
-        ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: _SimgeliYazi(simge: Icons.error_outline, yazi: metin),
       ),
     );
   }
 }
 
+/// Simge ve yazı yan yana. Yazı sığmazsa alt satıra kayar, taşmaz.
+class _SimgeliYazi extends StatelessWidget {
+  const _SimgeliYazi({
+    required this.simge,
+    required this.yazi,
+    this.renk = Renkler.yazi,
+    this.boyut = YaziBoyutu.buyuk,
+    this.hizala = true,
+  });
+
+  final IconData simge;
+  final String yazi;
+  final Color renk;
+  final double boyut;
+
+  /// true ise ortalanır.
+  final bool hizala;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: hizala
+          ? MainAxisAlignment.center
+          : MainAxisAlignment.start,
+      children: [
+        Icon(simge, size: boyut + 8, color: renk),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            yazi,
+            textAlign: hizala ? TextAlign.center : TextAlign.start,
+            style: TextStyle(
+              fontSize: boyut,
+              fontWeight: FontWeight.bold,
+              color: renk,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// TalkBack ile rahat bulunabilen, büyük ve yüksek kontrastlı düğme.
+/// Kullanılamadığında rengi değişir ve yazısına "(kullanılamıyor)" eklenir;
+/// bilgi yalnızca renkle verilmez.
 class _BuyukDugme extends StatelessWidget {
   const _BuyukDugme({
     required this.yazi,
@@ -1269,17 +1363,108 @@ class _BuyukDugme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final etkin = onPressed != null;
+    final yaziRengi = etkin ? Renkler.vurguUstuYazi : Renkler.ikincilYazi;
     return Semantics(
       hint: ipucu,
-      child: ElevatedButton.icon(
+      child: ElevatedButton(
         onPressed: onPressed,
-        icon: Icon(simge, size: 36),
-        label: Text(yazi),
         style: ElevatedButton.styleFrom(
-          minimumSize: const Size.fromHeight(72),
-          backgroundColor: Colors.yellow,
-          foregroundColor: Colors.black,
-          textStyle: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          minimumSize: const Size.fromHeight(enKucukDugmeYuksekligi),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          backgroundColor: Renkler.vurgu,
+          foregroundColor: Renkler.vurguUstuYazi,
+          disabledBackgroundColor: Renkler.yuzey,
+          disabledForegroundColor: Renkler.ikincilYazi,
+          side: BorderSide(
+            color: etkin ? Renkler.vurgu : Renkler.pasifCerceve,
+            width: 3,
+          ),
+        ),
+        child: _SimgeliYazi(
+          simge: simge,
+          yazi: etkin ? yazi : '$yazi (kullanılamıyor)',
+          renk: yaziRengi,
+        ),
+      ),
+    );
+  }
+}
+
+/// Açık/kapalı ayarı. Durum yalnızca anahtarın renginden değil,
+/// "Açık" / "Kapalı" yazısından da anlaşılır.
+class _AyarAnahtari extends StatelessWidget {
+  const _AyarAnahtari({
+    required this.baslik,
+    required this.aciklama,
+    required this.acik,
+    required this.onChanged,
+  });
+
+  final String baslik;
+  final String aciklama;
+  final bool acik;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Renkler.yuzey,
+        border: Border.all(color: Renkler.vurgu, width: 2),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: MergeSemantics(
+        child: InkWell(
+          onTap: () => onChanged(!acik),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: enKucukDugmeYuksekligi,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          baslik,
+                          style: const TextStyle(
+                            fontSize: YaziBoyutu.buyuk,
+                            fontWeight: FontWeight.bold,
+                            color: Renkler.yazi,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        ExcludeSemantics(
+                          child: Text(
+                            acik ? 'Şu an: Açık' : 'Şu an: Kapalı',
+                            style: const TextStyle(
+                              fontSize: YaziBoyutu.normal,
+                              fontWeight: FontWeight.bold,
+                              color: Renkler.uyari,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          aciklama,
+                          style: const TextStyle(
+                            fontSize: YaziBoyutu.normal,
+                            color: Renkler.ikincilYazi,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Switch(value: acik, onChanged: onChanged),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
