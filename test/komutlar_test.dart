@@ -65,30 +65,4 @@ void main() {
       expect(yanitiAnla(''), Yanit.belirsiz);
     });
   });
-
-  group('Araya girme (yankı ayıklama)', () {
-    const soylenen =
-        'Son kullanma tarihi Mart 2027. Bu ilaç için hatırlatma kurmak '
-        'ister misiniz?';
-
-    test('uygulamanın kendi sesi kullanıcı sözü sayılmaz', () {
-      final kalan = yankidanArindir(
-        'son kullanma tarihi mart 2027 bu ilaç için',
-        soylenen,
-      );
-      expect(kalan, isEmpty);
-      expect(sozKesmeyeYeterMi(kalan), isFalse);
-    });
-
-    test('kullanıcının komutu yankıdan ayrılır ve konuşmayı keser', () {
-      final kalan = yankidanArindir('son kullanma tarihi feneri aç', soylenen);
-      expect(kalan, 'feneri aç');
-      expect(sozKesmeyeYeterMi(kalan), isTrue);
-    });
-
-    test('tek anlamsız kelime konuşmayı kesmez', () {
-      expect(sozKesmeyeYeterMi('ııı'), isFalse);
-      expect(sozKesmeyeYeterMi('evet'), isTrue);
-    });
-  });
 }
