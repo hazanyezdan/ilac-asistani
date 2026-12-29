@@ -52,10 +52,7 @@ void main() {
       'Şu an: Kapalı',
     );
     await bas(tester, telefon, 'Bip sesiyle yönlendirme');
-    expect(
-      telefon.dokum.soylenenler.last,
-      'Bip sesi kapatıldı. Açmak için bip sesini aç deyin.',
-    );
+    expect(telefon.dokum.soylenenler.last, 'Bip sesi kapatıldı.');
     await bas(tester, telefon, 'Ekrana iki kez dokununca dinle');
     expect(
       telefon.dokum.soylenenler.last,

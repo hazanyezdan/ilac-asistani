@@ -33,7 +33,10 @@ void main() {
 
   testWidgets('g2: sesle sorma ve hatırlatma dışında "aldım"', (tester) async {
     final telefon = SahteTelefon();
-    await tester.runAsync(() => hatirlatmaEkle(saat: 23, dakika: 55));
+    // Hatırlatma şu andan 12 saat uzakta: "aldım" ona sayılmaz (sabit 23:55
+    // seçilince test gece 23:00 civarında yanlışlıkla başarısız oluyordu).
+    final uzak = (DateTime.now().hour + 12) % 24;
+    await tester.runAsync(() => hatirlatmaEkle(saat: uzak, dakika: 55));
     await uygulamayiAc(tester, telefon);
     telefon.soylenecekler.add('aldım');
     await bas(tester, telefon, 'Sesli komut ver', saniye: 5);

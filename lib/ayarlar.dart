@@ -5,15 +5,25 @@ library;
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Konuşma hızı. [oran] flutter_tts'in setSpeechRate değeridir.
+/// Konuşma hızı. Uygulamanın bütün konuşma hızı değerleri yalnızca
+/// buradadır.
+///
+/// [carpan], telefonun ses motorunun kendi normal hızına göre çarpandır
+/// (1,0 = ses motorunun varsayılan hızı). "Normal", doğal konuşma hızı
+/// olarak motorun hızının biraz üstündedir; eski "normalden yavaş" ayar
+/// kaldırıldı.
 enum KonusmaHizi {
-  yavas('Yavaş', 0.35),
-  normal('Normal', 0.5),
-  hizli('Hızlı', 0.65);
+  yavas('Yavaş', 0.9),
+  normal('Normal', 1.1),
+  hizli('Hızlı', 1.4);
 
-  const KonusmaHizi(this.ad, this.oran);
+  const KonusmaHizi(this.ad, this.carpan);
   final String ad;
-  final double oran;
+  final double carpan;
+
+  /// flutter_tts'in setSpeechRate değeri. Android eklentisi bu değeri 2 ile
+  /// çarparak ses motoruna verir (0,5 = motorun normal hızı).
+  double get oran => carpan / 2;
 }
 
 /// Uygulamanın kendi yazı boyutu. [carpan], telefonun yazı boyutu ayarının

@@ -79,7 +79,7 @@ flutter test      # birim testleri ve ekran/tuş testleri
 | --- | --- |
 | **Kamerayı aç** | Kamera kapalıysa kamera alanında durur. Basınca kamera iznini ister (izin penceresi açılır) ve kamerayı açar. İzin daha önce verildiyse kamera açılışta kendiliğinden açılır ve bu tuş görünmez. |
 | **Hatırlatma kur** | Son okutulan ilaç için saat seçme ekranını açar. Hiç ilaç okutulmadıysa “Önce ilacın karekodunu okutun.” der. |
-| **Aldım** | İlacı aldığınızı kaydeder, o günün bekleyen tekrar hatırlatmalarını iptal eder. |
+| **Aldım** | İlacı aldığınızı kaydeder, o günün bekleyen tekrar hatırlatmalarını iptal eder. O gün o hatırlatma artık “bekleyen” sayılmaz (başka kutu okutulunca uyarı çıkmaz); listede “Bugün alındı, saat 09:05” yazar. |
 | **Ertele** | Yalnızca bir bildirime dokunduğunuzda görünür; hatırlatmayı Ayarlar'da seçilen süre kadar (varsayılan 10 dakika) erteler. |
 | **Tekrar söyle** | Son söylenen cümleyi yeniden okur. |
 | **Sesli komut ver** | Mikrofonu açar ve bir komut dinler (aşağıdaki tabloya bakın). İlk basışta mikrofon izni istenir. |
@@ -156,8 +156,8 @@ kaydırılabilir alanın en üstüne geçer.
      sesle söyle”ye basıp söyleyin. Not, hatırlatma okunurken ilacın adından
      sonra olduğu gibi söylenir: “Saat 09:00. Coraspin 100 miligram alma
      zamanı. Notunuz: mavi kutudaki.” Uygulama nota bir şey eklemez.
-   - **Kaydet** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün 20:00'de
-     size haber vereceğim.” **Vazgeç** (ya da telefonun geri tuşu) kurmadan
+   - **Kaydet** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün 20:00'de.”
+     **Vazgeç** (ya da telefonun geri tuşu) kurmadan
      döner.
 4. İlk hatırlatmada **bildirim izni** (Android 13+) ve **alarmlar ve
    hatırlatıcılar izni** (Android 12+) neden gerektiği söylenerek istenir.
@@ -362,6 +362,8 @@ Kullanılan renk çiftlerinin kontrast oranları (WCAG formülüyle hesaplandı;
 | `lib/duyurucu.dart` | **Tek karar noktası:** TalkBack açıksa duyuruyu TalkBack'e (`SemanticsService`), kapalıysa `flutter_tts`'e verir. |
 | `lib/bip.dart` | Bip aralığını kodun konumuna ve büyüklüğüne göre hesaplar; 15 saniye ipucu zamanlaması. |
 | `lib/ayarlar.dart` | Bütün ayarları saklar (`AyarlarModeli`): konuşma hızı, yazı boyutu, renk teması, erteleme süresi, titreşim, dokunarak dinle, rehber, bip, iki kez dokunma. |
+| `lib/is_yoneticisi.dart` | Uygulamanın durumunu (tarıyor, konuşuyor, dinliyor, soru bekliyor, ekran açık) ve süren işi tek yerden yönetir: aynı anda tek iş; tuşa basılınca süren konuşma/dinleme kesilir, ekran açıkken istek sıraya girer. |
+| `lib/hata_yakalayici.dart` | Yakalanmamış hataları (`runZonedGuarded`, `FlutterError.onError`) yakalar; kırmızı ekran yerine “Bir sorun oldu, tekrar deneyin.” der. |
 | `lib/ayarlar_sayfasi.dart` | Ayarlar ekranı. |
 | `lib/rehber.dart` | İlk kullanım rehberi ekranı. |
 | `lib/yardim.dart` | Yardım tuşlarının ve rehber adımlarının metinleri. |

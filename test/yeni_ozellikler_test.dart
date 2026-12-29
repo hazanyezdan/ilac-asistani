@@ -80,7 +80,11 @@ void main() {
             KonusmaHizi.normal.oran < KonusmaHizi.hizli.oran,
         isTrue,
       );
-      expect(KonusmaHizi.normal.oran, 0.5);
+      // "Normal" doğal hızdır: ses motorunun kendi hızından yavaş değildir
+      // (eski "normalden yavaş" ayar kaldırıldı). Android eklentisi oranı 2
+      // ile çarpar.
+      expect(KonusmaHizi.normal.carpan, greaterThanOrEqualTo(1.0));
+      expect(KonusmaHizi.normal.oran, KonusmaHizi.normal.carpan / 2);
       expect(
         konusmaHiziOrnegi(KonusmaHizi.yavas),
         'Konuşma hızı: Yavaş. Bu cümleyi yavaş hızda okuyorum.',

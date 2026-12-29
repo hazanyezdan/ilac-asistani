@@ -7,6 +7,7 @@
 /// kanalları sahte cevaplarla doldurulur.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -138,6 +139,55 @@ class SahteTelefon {
   /// Ses motorunun kaç kez susturulduğu.
   int susturmaSayisi = 0;
 
+  // --- Zorlama senaryoları için gerçekçi mod -------------------------------
+
+  /// `null` değilse her konuşma bu kadar sürer (gerçek telefondaki gibi);
+  /// konuşma bitmeden ses motoru susturulursa hemen biter. `null` ise
+  /// konuşmalar anında biter (eski testler).
+  Duration? konusmaSuresi;
+  Completer<int>? _suankiKonusma;
+
+  /// Gerçekçi mod: konuşmalar sürer, mikrofon Android'deki gibi "dinliyor /
+  /// bitti" durumlarını bildirir ve kapatılana kadar açık kalır.
+  bool gercekci = false;
+
+  void gercekciModuAc({Duration konusma = const Duration(seconds: 2)}) {
+    gercekci = true;
+    konusmaSuresi = konusma;
+  }
+
+  /// Şu an süren bir konuşma var mı?
+  bool get konusuyor => _suankiKonusma != null && !_suankiKonusma!.isCompleted;
+
+  /// Önceki konuşma bitmeden ya da susturulmadan yeni konuşma başlatıldıysa
+  /// artar (iki ses üst üste binerdi).
+  int ustUsteKonusma = 0;
+
+  /// Kesilen konuşma sayısı.
+  int kesilenKonusma = 0;
+
+  /// Mikrofon açılınca cevabın gelme süresi (varsayılan yarım saniye).
+  Duration cevapGecikmesi = const Duration(milliseconds: 500);
+
+  /// Mikrofon açıkken (kapanmadan) yeniden açılmaya çalışıldıysa artar.
+  int ustUsteDinleme = 0;
+  bool mikrofonAcik = false;
+
+  /// Sıradaki dinlemelerde konuşma tanımanın vereceği hatalar
+  /// (ör. 'error_no_match', 'error_network'). `null` olan sıra normal
+  /// dinlemedir.
+  final List<String?> tanimaHatalari = [];
+
+  /// `true` ise sıradaki mikrofon açma isteği Android'in "tanıyıcı meşgul"
+  /// hatasıyla reddedilir (ListenFailedException).
+  int mikrofonAcilamayacak = 0;
+
+  /// `true` ise izin pencerelerinde kullanıcı "İzin verme"ye basar.
+  bool izinleriReddet = false;
+
+  /// Bildirim izni sorulurken telefon hata verirse (beklenmedik hata).
+  bool bildirimIzniHataVersin = false;
+
   /// Kaç cümle uygulamanın kendi ses motoruyla, kaçı TalkBack'le söylendi.
   int sesMotoruKonusmasi = 0;
   int talkBackDuyurusu = 0;
@@ -167,13 +217,28 @@ class SahteTelefon {
         case 'speak':
           final a = c.arguments;
           sesMotoruKonusmasi++;
+          final onceki = _suankiKonusma;
+          if (onceki != null && !onceki.isCompleted) ustUsteKonusma++;
           dokum.uygulama(a is Map ? '${a['text']}' : '$a');
-          return 1;
+          final sure = konusmaSuresi;
+          if (sure == null) return 1;
+          final bitis = Completer<int>();
+          _suankiKonusma = bitis;
+          Timer(sure, () {
+            if (!bitis.isCompleted) bitis.complete(1);
+          });
+          return bitis.future;
         case 'setSpeechRate':
           konusmaHizlari.add((c.arguments as num).toDouble());
           return 1;
         case 'stop':
           susturmaSayisi++;
+          final k = _suankiKonusma;
+          if (k != null && !k.isCompleted) {
+            kesilenKonusma++;
+            if (gercekci) dokum.olay('konuşma kesildi');
+            k.complete(1);
+          }
           return 1;
         case 'isLanguageAvailable':
         case 'isLanguageInstalled':
@@ -204,24 +269,67 @@ class SahteTelefon {
         case 'initialize':
           return mikrofonIzni;
         case 'listen':
+          if (mikrofonAcilamayacak > 0) {
+            mikrofonAcilamayacak--;
+            dokum.olay('mikrofon açılamadı: tanıyıcı meşgul');
+            throw PlatformException(code: 'recognizerBusy');
+          }
+          if (mikrofonAcik) ustUsteDinleme++;
+          mikrofonAcik = true;
           dinlemeSayisi++;
+          final hata = tanimaHatalari.isEmpty
+              ? null
+              : tanimaHatalari.removeAt(0);
+          dokum.olay('mikrofon açıldı');
+          final oturum = dinlemeSayisi;
+          if (gercekci) {
+            Future<void>.delayed(Duration.zero, () {
+              if (mikrofonAcik && oturum == dinlemeSayisi) {
+                _platformdanCagir(_stt, 'notifyStatus', 'listening');
+              }
+            });
+          }
+          if (hata != null) {
+            dokum.olay('konuşma tanıma hatası: $hata');
+            Future<void>.delayed(const Duration(milliseconds: 300), () {
+              if (!mikrofonAcik || oturum != dinlemeSayisi) return;
+              mikrofonAcik = false;
+              _platformdanCagir(
+                _stt,
+                'notifyError',
+                jsonEncode({'errorMsg': hata, 'permanent': true}),
+              );
+            });
+            return true;
+          }
           final cevap = soylenecekler.isEmpty
               ? null
               : soylenecekler.removeAt(0);
-          dokum.olay('mikrofon açıldı');
           if (cevap != null) {
-            dokum.kullanici('"$cevap" dedi');
-            Future<void>.delayed(const Duration(milliseconds: 500), () {
+            Future<void>.delayed(cevapGecikmesi, () {
+              // Mikrofon bu arada kapatıldıysa cevap duyulmaz.
+              if (!mikrofonAcik || oturum != dinlemeSayisi) return;
+              dokum.kullanici('"$cevap" dedi');
               _platformdanCagir(_stt, 'textRecognition', {
                 'alternates': [
                   {'recognizedWords': cevap, 'confidence': 0.9},
                 ],
                 'resultType': 2,
               });
+              if (gercekci) {
+                mikrofonAcik = false;
+                _platformdanCagir(_stt, 'notifyStatus', 'notListening');
+                _platformdanCagir(_stt, 'notifyStatus', 'done');
+              }
             });
           } else {
             dokum.kullanici('hiçbir şey söylemedi');
           }
+          return true;
+        case 'cancel':
+        case 'stop':
+          if (mikrofonAcik && gercekci) dokum.olay('mikrofon kapandı');
+          mikrofonAcik = false;
           return true;
         case 'locales':
           return <Object?>[];
@@ -240,9 +348,17 @@ class SahteTelefon {
             final sonuc = <int, int>{};
             for (final izin in (c.arguments as List).cast<int>()) {
               istenenIzinler.add(izin);
-              dokum.olay('Android izin penceresi açıldı, kullanıcı izin verdi');
-              if (izin == _kameraIzni) kameraIzni = true;
-              if (izin == _mikrofonIzni) mikrofonIzni = true;
+              if (izinleriReddet) {
+                dokum.olay(
+                  'Android izin penceresi açıldı, kullanıcı izin vermedi',
+                );
+              } else {
+                dokum.olay(
+                  'Android izin penceresi açıldı, kullanıcı izin verdi',
+                );
+                if (izin == _kameraIzni) kameraIzni = true;
+                if (izin == _mikrofonIzni) mikrofonIzni = true;
+              }
               sonuc[izin] = _durum(izin);
             }
             return sonuc;
@@ -258,8 +374,12 @@ class SahteTelefon {
       const MethodChannel('dexterous.com/flutter/local_notifications'),
       (c) async {
         switch (c.method) {
-          case 'initialize':
           case 'areNotificationsEnabled':
+            if (bildirimIzniHataVersin) {
+              throw PlatformException(code: 'beklenmedik');
+            }
+            return true;
+          case 'initialize':
           case 'canScheduleExactNotifications':
           case 'requestNotificationsPermission':
           case 'requestExactAlarmsPermission':
@@ -593,4 +713,37 @@ Future<void> ikiKezDokun(
   await tester.pump(const Duration(milliseconds: 150));
   await tester.tap(bulucu.first);
   await bekle(tester, saniye: saniye);
+}
+
+/// Uygulamayı arka plana atar (ana ekran tuşu) ya da geri getirir.
+Future<void> arkaPlanaAt(WidgetTester tester, SahteTelefon telefon) async {
+  telefon.dokum.kullanici('uygulamayı arka plana attı');
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+  await bekle(tester);
+}
+
+Future<void> oneGetir(WidgetTester tester, SahteTelefon telefon) async {
+  telefon.dokum.kullanici('uygulamayı yeniden açtı');
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await bekle(tester);
+}
+
+/// Düğmeye konuşma bitmeden, beklemeden basar (yalnızca bir kare ilerler).
+Future<void> hemenBas(
+  WidgetTester tester,
+  SahteTelefon telefon,
+  String yazi,
+) async {
+  final bulucu = find.text(yazi);
+  if (bulucu.evaluate().isEmpty) {
+    expect(await listedeVar(tester, yazi), isTrue, reason: '"$yazi" yok');
+  }
+  await tester.ensureVisible(bulucu.first);
+  telefon.dokum.kullanici('"$yazi" düğmesine bastı');
+  await tester.tap(bulucu.first);
+  await tester.pump(const Duration(milliseconds: 50));
 }

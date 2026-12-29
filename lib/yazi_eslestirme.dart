@@ -30,8 +30,8 @@ class YaziEslesmesi {
 
   /// Uygulamanın söyleyeceği cümle. Doz önerisi ya da tıbbi tavsiye içermez.
   String get cumle =>
-      'Karekod bulunamadı, kutunun yazısından okuyorum: muhtemelen '
-      '$okunacakAd. Bu tahmin kesin değil, mümkünse karekodu okutun.';
+      'Kutunun yazısından: muhtemelen $okunacakAd. Kesin değil, mümkünse '
+      'karekodu okutun.';
 }
 
 /// Yazı tanıma harf yerine benzer rakam okuyabilir ("0RNEK" → "ORNEK").

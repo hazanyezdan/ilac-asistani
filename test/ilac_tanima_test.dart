@@ -155,6 +155,56 @@ void main() {
       )!;
       expect(k.dogru, isTrue);
     });
+
+    // Canlı gösterimdeki sorun: "Aldım" dedikten sonra başka bir ilaç
+    // okutulunca "Dikkat, bu hatırlatılan ilaç değil" deniyordu.
+    test('"Aldım" denen hatırlatma artık beklenmiyor: uyarı yok', () {
+      final h = a.bul(1)!;
+      a.guncelle(h.kopyala(sonAlim: DateTime(2026, 1, 1, 9, 5)));
+      final simdi = DateTime(2026, 1, 1, 9, 10);
+      expect(a.bugunAlindiMi(a.bul(1)!, simdi), isTrue);
+      expect(a.ilacKontrolu('8690000000035', simdi), isNull);
+      // Bildirimden açılmış olsa da (aynı hatırlatma) uyarı yok.
+      expect(a.ilacKontrolu('8690000000035', simdi, bildirimId: 1), isNull);
+    });
+
+    test('hatırlatma her gün tekrarlanır: dünkü "Aldım" bugünü kapatmaz', () {
+      final h = a.bul(1)!;
+      a.guncelle(h.kopyala(sonAlim: DateTime(2025, 12, 31, 9, 5)));
+      final simdi = DateTime(2026, 1, 1, 9, 10);
+      expect(a.bul(1), isNotNull, reason: 'hatırlatma silinmez');
+      expect(a.bugunAlindiMi(a.bul(1)!, simdi), isFalse);
+      expect(a.ilacKontrolu('8690000000035', simdi)!.dogru, isFalse);
+    });
+
+    test('birden fazla bekleyen hatırlatma: herhangi biri doğru sayılır', () {
+      final b = Ajanda()
+        ..ekle(saat: 9, dakika: 0, gtin: '08690000000011', ilacAdi: 'A')
+        ..ekle(saat: 9, dakika: 30, gtin: '08690000000035', ilacAdi: 'B');
+      final simdi = DateTime(2026, 1, 1, 9, 10);
+      // Bildirim ilk hatırlatmanınken ikinci ilacın kutusu okutuldu.
+      expect(
+        b.ilacKontrolu('8690000000035', simdi, bildirimId: 1)!.dogru,
+        isTrue,
+      );
+      expect(b.ilacKontrolu('8690000000011', simdi)!.dogru, isTrue);
+      // Biri alındıysa yalnızca diğeri beklenir.
+      b.guncelle(b.bul(1)!.kopyala(sonAlim: DateTime(2026, 1, 1, 9, 2)));
+      expect(b.ilacKontrolu('8690000000035', simdi)!.dogru, isTrue);
+      final yanlis = b.ilacKontrolu('8690000000011', simdi)!;
+      expect(yanlis.dogru, isFalse);
+      expect(yanlis.hatirlatma.id, 2);
+    });
+
+    test('listede bugün alınan hatırlatmanın yanında saat yazar', () {
+      final h = a.bul(1)!.kopyala(sonAlim: DateTime(2026, 1, 1, 9, 5));
+      expect(
+        Ajanda.bugunAlindiYazisi(h, DateTime(2026, 1, 1, 12)),
+        'Bugün alındı, saat 09:05',
+      );
+      expect(Ajanda.bugunAlindiYazisi(h, DateTime(2026, 1, 2, 8)), isNull);
+      expect(Ajanda.bugunAlindiYazisi(a.bul(2)!, DateTime(2026, 1, 1)), isNull);
+    });
   });
 
   group('Kutu yazısından tahmin (OCR metni)', () {
@@ -169,9 +219,8 @@ void main() {
       expect(e.ad, contains('100 MG'));
       expect(
         e.cumle,
-        'Karekod bulunamadı, kutunun yazısından okuyorum: muhtemelen '
-        'Ornekspirin 100 miligram. Bu tahmin kesin değil, mümkünse karekodu '
-        'okutun.',
+        'Kutunun yazısından: muhtemelen '
+        'Ornekspirin 100 miligram. Kesin değil, mümkünse karekodu okutun.',
       );
     });
 

@@ -66,8 +66,7 @@ void main() {
     await bas(tester, telefon, 'Atla');
     expect(
       telefon.dokum.soylenenler.last,
-      'Rehber kapatıldı. İlaç Asistanı hazır. Rehberi Ayarlar ekranından '
-      'tekrar açabilirsiniz.',
+      'Rehber kapatıldı. Ayarlar ekranından tekrar açabilirsiniz.',
     );
     await uygulamayiKapat(tester);
 
@@ -159,8 +158,7 @@ void main() {
     expect(
       telefon.dokum.soylenenler.last,
       startsWith(
-        'Hatırlatma kuruldu. Her gün 09:00\'da size haber vereceğim. '
-        'Notunuz: mavi kutudaki.',
+        'Hatırlatma kuruldu. Her gün 09:00\'da. Notunuz: mavi kutudaki.',
       ),
     );
 
