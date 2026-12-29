@@ -1,0 +1,490 @@
+/// Senaryo testleri için sahte telefon.
+///
+/// Uygulamanın telefona bağlı bütün parçalarını (ses motoru, TalkBack,
+/// mikrofon, kamera, bildirimler, titreşim, izinler) taklit eder ve
+/// uygulamanın söylediği her cümleyi sırayla bir "konuşma dökümüne" yazar.
+/// Uygulamanın kodu değiştirilmez; yalnızca Android eklentilerinin
+/// kanalları sahte cevaplarla doldurulur.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ilac_asistani/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Testler Android'deymiş gibi çalışsın.
+final android = TargetPlatformVariant.only(TargetPlatform.android);
+
+// permission_handler'daki izin numaraları ve durum kodları.
+const int _kameraIzni = 1;
+const int _mikrofonIzni = 7;
+const int _izinVerildi = 1;
+const int _izinReddedildi = 0;
+
+/// Kurulan bir bildirim.
+class PlanlananBildirim {
+  PlanlananBildirim(this.id, this.baslik, this.metin, this.zaman, this.yuk);
+
+  final int id;
+  final String baslik;
+  final String metin;
+
+  /// Yerel saatle "2026-12-29T09:00:00" biçiminde.
+  final String zaman;
+  final String yuk;
+
+  /// "09:00" gibi saat kısmı.
+  String get saat => zaman.substring(11, 16);
+
+  /// "2026-12-29" gibi tarih kısmı.
+  String get tarih => zaman.substring(0, 10);
+
+  @override
+  String toString() => '#$id $zaman "$baslik"';
+}
+
+/// Senaryonun konuşma dökümü: kullanıcının yaptıkları ve uygulamanın
+/// sırayla söyledikleri.
+class KonusmaDokumu {
+  final List<String> satirlar = [];
+
+  /// Yalnızca uygulamanın söyledikleri (sırayla).
+  final List<String> soylenenler = [];
+
+  void kullanici(String ne) => satirlar.add('Kullanıcı: $ne');
+  void uygulama(String metin) {
+    soylenenler.add(metin);
+    satirlar.add('Uygulama: "$metin"');
+  }
+
+  void olay(String ne) => satirlar.add('  ($ne)');
+
+  /// Dökümü `build/senaryo_dokumleri/` klasörüne yazar; rapor bu
+  /// dosyalardan hazırlanır.
+  void kaydet(String ad, String baslik) {
+    for (final cumle in soylenenler) {
+      expect(
+        tibbiTavsiyeVarMi(cumle),
+        isFalse,
+        reason: 'doz önerisi ya da tıbbi tavsiye olmamalı: "$cumle"',
+      );
+    }
+    final klasor = Directory('build/senaryo_dokumleri')
+      ..createSync(recursive: true);
+    File('${klasor.path}/$ad.txt')
+        .writeAsStringSync('$baslik\n${satirlar.join('\n')}\n');
+  }
+}
+
+/// Bir cümlede doz önerisi ya da tıbbi tavsiye var mı? (Uygulama hiçbir
+/// zaman "şu kadar alın", "doktorunuza danışın" gibi öneri vermemeli.)
+bool tibbiTavsiyeVarMi(String cumle) => RegExp(
+  r'\bdoz|tavsiye|öneri|öneririm|almalısınız|\balın\b|için\b.*\balın|'
+  r'içmelisiniz|\bgünde \d|yarım tablet|iki tablet|artırın|azaltın|'
+  r'bırakın|doktorunuza|eczacınıza|tedavi',
+  caseSensitive: false,
+).hasMatch(cumle);
+
+class SahteTelefon {
+  SahteTelefon({
+    this.kameraIzni = false,
+    this.mikrofonIzni = true,
+    this.acilisBildirimi,
+  });
+
+  /// Kamera izni daha önce verilmiş mi? (Verilmişse kamera açılışta açılır.)
+  bool kameraIzni;
+  bool mikrofonIzni;
+
+  /// Uygulama bir bildirime dokunularak açıldıysa bildirimin yükü.
+  String? acilisBildirimi;
+
+  final KonusmaDokumu dokum = KonusmaDokumu();
+
+  /// Mikrofon her açıldığında sıradaki cevap "söylenir". `null` ise kullanıcı
+  /// hiçbir şey söylemez.
+  final List<String?> soylenecekler = [];
+
+  /// Mikrofonun kaç kez açıldığı.
+  int dinlemeSayisi = 0;
+  int titresimSayisi = 0;
+
+  /// Kaç cümle uygulamanın kendi ses motoruyla, kaçı TalkBack'le söylendi.
+  int sesMotoruKonusmasi = 0;
+  int talkBackDuyurusu = 0;
+  final List<int> istenenIzinler = [];
+
+  /// Şu an kurulu (iptal edilmemiş) bildirimler, numarasına göre.
+  final Map<int, PlanlananBildirim> bildirimler = {};
+
+  /// Kurulma sırasıyla bütün bildirim kurma işlemleri.
+  final List<PlanlananBildirim> kurmaGecmisi = [];
+  final List<int> iptalEdilenler = [];
+
+  MockStreamHandlerEventSink? _kameraOlaylari;
+
+  TestDefaultBinaryMessenger get _m =>
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  static const _stt = MethodChannel('plugin.csdcorp.com/speech_to_text');
+
+  /// Sahte eklentileri kurar. Her testin başında çağrılır.
+  void kur() {
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+
+    // Ses motoru: söylenen her cümle döküme yazılır.
+    _m.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (c) async {
+      switch (c.method) {
+        case 'speak':
+          final a = c.arguments;
+          sesMotoruKonusmasi++;
+          dokum.uygulama(a is Map ? '${a['text']}' : '$a');
+          return 1;
+        case 'isLanguageAvailable':
+        case 'isLanguageInstalled':
+          return true;
+        case 'getVoices':
+        case 'getLanguages':
+          return <Object?>[];
+        default:
+          return 1;
+      }
+    });
+
+    // TalkBack duyuruları da döküme yazılır.
+    _m.setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
+      mesaj,
+    ) async {
+      if (mesaj is Map && mesaj['type'] == 'announce') {
+        final veri = mesaj['data'] as Map;
+        talkBackDuyurusu++;
+        dokum.uygulama('${veri['message']}');
+      }
+      return null;
+    });
+
+    // Mikrofon: açılınca sıradaki cevap kısa bir süre sonra "duyulur".
+    _m.setMockMethodCallHandler(_stt, (c) async {
+      switch (c.method) {
+        case 'initialize':
+          return mikrofonIzni;
+        case 'listen':
+          dinlemeSayisi++;
+          final cevap = soylenecekler.isEmpty
+              ? null
+              : soylenecekler.removeAt(0);
+          dokum.olay('mikrofon açıldı');
+          if (cevap != null) {
+            dokum.kullanici('"$cevap" dedi');
+            Future<void>.delayed(const Duration(milliseconds: 500), () {
+              _platformdanCagir(_stt, 'textRecognition', {
+                'alternates': [
+                  {'recognizedWords': cevap, 'confidence': 0.9},
+                ],
+                'resultType': 2,
+              });
+            });
+          } else {
+            dokum.kullanici('hiçbir şey söylemedi');
+          }
+          return true;
+        case 'locales':
+          return <Object?>[];
+        default:
+          return true;
+      }
+    });
+
+    _m.setMockMethodCallHandler(
+      const MethodChannel('flutter.baseflow.com/permissions/methods'),
+      (c) async {
+        switch (c.method) {
+          case 'checkPermissionStatus':
+            return _durum(c.arguments as int);
+          case 'requestPermissions':
+            final sonuc = <int, int>{};
+            for (final izin in (c.arguments as List).cast<int>()) {
+              istenenIzinler.add(izin);
+              dokum.olay('Android izin penceresi açıldı, kullanıcı izin verdi');
+              if (izin == _kameraIzni) kameraIzni = true;
+              if (izin == _mikrofonIzni) mikrofonIzni = true;
+              sonuc[izin] = _durum(izin);
+            }
+            return sonuc;
+          case 'shouldShowRequestPermissionRationale':
+            return false;
+          default:
+            return true;
+        }
+      },
+    );
+
+    _m.setMockMethodCallHandler(
+      const MethodChannel('dexterous.com/flutter/local_notifications'),
+      (c) async {
+        switch (c.method) {
+          case 'initialize':
+          case 'areNotificationsEnabled':
+          case 'canScheduleExactNotifications':
+          case 'requestNotificationsPermission':
+          case 'requestExactAlarmsPermission':
+            return true;
+          case 'getNotificationAppLaunchDetails':
+            final yuk = acilisBildirimi;
+            if (yuk == null) return null;
+            return {
+              'notificationLaunchedApp': true,
+              'notificationResponse': {
+                'notificationResponseType': 0,
+                'notificationId': 1,
+                'payload': yuk,
+              },
+            };
+          case 'zonedSchedule':
+            final a = c.arguments as Map;
+            final b = PlanlananBildirim(
+              a['id'] as int,
+              '${a['title']}',
+              '${a['body']}',
+              '${a['scheduledDateTime']}',
+              '${a['payload']}',
+            );
+            bildirimler[b.id] = b;
+            kurmaGecmisi.add(b);
+            return null;
+          case 'cancel':
+            final id = (c.arguments as Map)['id'] as int;
+            bildirimler.remove(id);
+            iptalEdilenler.add(id);
+            return null;
+          case 'pendingNotificationRequests':
+            return [
+              for (final b in bildirimler.values)
+                {
+                  'id': b.id,
+                  'title': b.baslik,
+                  'body': b.metin,
+                  'payload': b.yuk,
+                },
+            ];
+          case 'getActiveNotifications':
+            return <Object?>[];
+          default:
+            return null;
+        }
+      },
+    );
+
+    // Kamera (karekod tarayıcı). İzin varsa açılır; kodlar [koduGoster]
+    // ile tarayıcıdan geliyormuş gibi gönderilir.
+    _m.setMockMethodCallHandler(
+      const MethodChannel('dev.steenbakker.mobile_scanner/scanner/method'),
+      (c) async {
+        switch (c.method) {
+          case 'state':
+            return kameraIzni ? 1 : 2;
+          case 'start':
+            return {
+              'textureId': 1,
+              'cameraDirection': 1,
+              'handlesCropAndRotation': true,
+              'naturalDeviceOrientation': 'PORTRAIT_UP',
+              'sensorOrientation': 90,
+              'numberOfCameras': 1,
+              'currentTorchState': 0,
+              'size': {'width': 1280.0, 'height': 720.0},
+            };
+          default:
+            return null;
+        }
+      },
+    );
+    _m.setMockStreamHandler(
+      const EventChannel('dev.steenbakker.mobile_scanner/scanner/event'),
+      MockStreamHandler.inline(
+        onListen: (_, sink) {
+          _kameraOlaylari = sink;
+        },
+        onCancel: (_) {
+          _kameraOlaylari = null;
+        },
+      ),
+    );
+    _m.setMockStreamHandler(
+      const EventChannel(
+        'dev.steenbakker.mobile_scanner/scanner/deviceOrientation',
+      ),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
+
+    _m.setMockMethodCallHandler(const MethodChannel('vibration'), (c) async {
+      if (c.method == 'hasVibrator') return true;
+      if (c.method == 'vibrate') titresimSayisi++;
+      return null;
+    });
+    // Kutu yazısını okuyan yazı tanıma (ML Kit): kapatılırken çağrılır.
+    _m.setMockMethodCallHandler(
+      const MethodChannel('google_mlkit_text_recognizer'),
+      (c) async => null,
+    );
+    _m.setMockMethodCallHandler(
+      const MethodChannel('ilac_asistani/cihaz'),
+      (c) async => true,
+    );
+
+    // Gerçek ilaç listesi (assets/ilaclar.tsv) kullanılır. Önceki testin
+    // önbelleği başka bir test bölgesine ait olduğu için silinir.
+    // Dosya testin sahte saatinde beklemeden okunsun diye hemen okunur.
+    rootBundle.evict('assets/ilaclar.tsv');
+    final liste = File('assets/ilaclar.tsv').readAsBytesSync();
+    _m.setMockMessageHandler('flutter/assets', (mesaj) async {
+      final anahtar = utf8.decode(mesaj!.buffer.asUint8List());
+      if (anahtar != 'assets/ilaclar.tsv') return null;
+      return ByteData.sublistView(liste);
+    });
+  }
+
+  /// Kamera kodu görmüş gibi tarayıcıdan bir okuma gönderir.
+  /// Kamera açık değilse `false` döner.
+  bool koduGoster(String ham) {
+    final sink = _kameraOlaylari;
+    if (sink == null) return false;
+    sink.success({
+      'name': 'barcode',
+      'data': [
+        {'rawValue': ham, 'format': 16, 'type': 0},
+      ],
+      'image': {'width': 1280.0, 'height': 720.0},
+    });
+    return true;
+  }
+
+  /// Uygulama açıkken bildirime (ya da bildirimdeki düğmeye) dokunulmuş
+  /// gibi yapar.
+  Future<void> bildirimeDokun(String yuk, {String? dugme}) => _platformdanCagir(
+    const MethodChannel('dexterous.com/flutter/local_notifications'),
+    'didReceiveNotificationResponse',
+    {
+      'notificationId': 1,
+      'notificationResponseType': dugme == null ? 0 : 1,
+      'actionId': ?dugme,
+      'payload': yuk,
+    },
+  );
+
+  Future<void> _platformdanCagir(
+    MethodChannel kanal,
+    String yontem,
+    Object? veri,
+  ) => _m.handlePlatformMessage(
+    kanal.name,
+    kanal.codec.encodeMethodCall(
+      MethodCall(
+        yontem,
+        veri is Map && kanal == _stt ? jsonEncode(veri) : veri,
+      ),
+    ),
+    (_) {},
+  );
+
+  int _durum(int izin) => switch (izin) {
+    _kameraIzni => kameraIzni ? _izinVerildi : _izinReddedildi,
+    _mikrofonIzni => mikrofonIzni ? _izinVerildi : _izinReddedildi,
+    _ => _izinVerildi,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Senaryo yardımcıları
+// ---------------------------------------------------------------------------
+
+/// Her senaryodan önce: boş telefon hafızası.
+void hafizayiTemizle() => SharedPreferences.setMockInitialValues({});
+
+/// Uygulamayı açar ve açılışın bitmesini bekler.
+Future<void> uygulamayiAc(WidgetTester tester, SahteTelefon telefon) async {
+  tester.view.physicalSize = const Size(360, 760) * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  telefon.kur();
+  telefon.dokum.kullanici('uygulamayı açtı');
+  await tester.pumpWidget(const IlacAsistaniApp());
+  // Gerçek ilaç listesi (18.241 ilaç) büyük olduğu için Flutter onu ayrı bir
+  // iş parçacığında çözer; bu gerçek zamanda biter. Açılış bitene kadar
+  // gerçek zamanın da akmasına izin verilir.
+  for (var i = 0; i < 100 && telefon.dokum.soylenenler.isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await bekle(tester);
+}
+
+/// Uygulamayı kapatır (zamanlayıcılar durur).
+Future<void> uygulamayiKapat(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+/// Sahte zamanı ilerletir; konuşmalar ve sayfa geçişleri biter.
+Future<void> bekle(WidgetTester tester, {int saniye = 2}) async {
+  for (var i = 0; i < saniye * 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Görünür olana kadar kaydırıp düğmeye basar.
+Future<void> bas(
+  WidgetTester tester,
+  SahteTelefon telefon,
+  String yazi, {
+  int saniye = 2,
+}) async {
+  final bulucu = find.text(yazi);
+  if (bulucu.evaluate().isEmpty) {
+    expect(await listedeVar(tester, yazi), isTrue, reason: '"$yazi" yok');
+  }
+  // Aynı yazılı birden çok düğme varsa (ör. her satırdaki "Sil") ilki.
+  await tester.ensureVisible(bulucu.first);
+  await tester.pump();
+  telefon.dokum.kullanici('"$yazi" düğmesine bastı');
+  await tester.tap(bulucu.first);
+  await bekle(tester, saniye: saniye);
+}
+
+/// Kamerası açık uygulamada kutuyu kameraya tutar. Kamera kapalıysa
+/// (izin yoksa) test başarısız olur.
+Future<void> kutuyuTut(
+  WidgetTester tester,
+  SahteTelefon telefon,
+  String ham,
+  String aciklama,
+) async {
+  telefon.dokum.kullanici(aciklama);
+  expect(telefon.koduGoster(ham), isTrue, reason: 'kamera açık olmalı');
+  await bekle(tester, saniye: 3);
+}
+
+TaramaEkraniState ekran(WidgetTester tester) =>
+    tester.state<TaramaEkraniState>(find.byType(TaramaEkrani));
+
+/// Ekranın altındaki kaydırılan alanda [yazi] geçen bir satır var mı?
+/// Liste tembel kurulduğu için baştan sona adım adım kaydırılarak aranır.
+Future<bool> listedeVar(WidgetTester tester, String yazi) async {
+  final bulucu = find.textContaining(yazi);
+  final konum = tester
+      .state<ScrollableState>(find.byType(Scrollable).last)
+      .position;
+  for (var kayma = 0.0; ; kayma += 150) {
+    konum.jumpTo(kayma.clamp(0, konum.maxScrollExtent));
+    await tester.pump();
+    if (bulucu.evaluate().isNotEmpty) return true;
+    if (kayma >= konum.maxScrollExtent) return false;
+  }
+}
