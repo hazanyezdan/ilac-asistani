@@ -154,7 +154,7 @@ Düğmeye basın ve şunlardan birini söyleyin:
 
 Uygulama konuşurken mikrofon **açık tutulmaz**; eski “sözünü kesme”
 özelliği kaldırıldı. Konuşmayı kesmek için “Sesli komut ver” düğmesine
-basabilirsiniz (uygulama susar; ikinci basışta dinler).
+basabilirsiniz (uygulama susar ve hemen dinlemeye başlar).
 
 **Ekrana iki kez dokununca dinleme** varsayılan olarak **kapalıdır**. Ekrandaki
 **“Ekrana iki kez dokununca dinle”** ayarından açılabilir; açıkken ekranın
@@ -313,7 +313,7 @@ Kullanılan renk çiftlerinin kontrast oranları (WCAG formülüyle hesaplandı;
 | `lib/saat_ayristir.dart` | Söylenen cümleden saati bulan saf Dart fonksiyonu (`saatiAyikla`). |
 | `lib/komutlar.dart` | Cümleden komutu (“feneri aç”, “aldım”…) ve evet/hayır cevabını anlayan kod. |
 | `lib/ajanda.dart` | Hatırlatma listesi: ekleme, silme, saate göre bulma, sesli okuma metni; `shared_preferences` ile kalıcı saklama. |
-| `lib/hatirlatma_servisi.dart` | Günlük bildirimleri kurar (`flutter_local_notifications`, `timezone`, Europe/Istanbul), “Aldım/Ertele” düğmelerini işler. |
+| `lib/hatirlatma_servisi.dart` | Günlük bildirimleri kurar (`flutter_local_notifications`, `timezone`, telefonun saat dilimi), “Aldım/Ertele” düğmelerini işler. |
 | `lib/zamanlama.dart` | Bildirimin ne zaman çalacağını hesaplayan saf Dart fonksiyonları. |
 | `lib/ilac_veritabani.dart` | Barkoddan ilaç adını bulur; kısa ve sesli okunacak ad (“CORASPIN 100 MG 30 ENTERIK…” → “Coraspin 100 miligram”); marka indeksi. |
 | `lib/yazi_eslestirme.dart` | Kutu yazısını (OCR metni) ilaç listesindeki markalarla eşleştiren saf Dart kodu. |
