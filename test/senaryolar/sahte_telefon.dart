@@ -17,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilac_asistani/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../yardimci/sahte_platform.dart' show eskiTestlerinOnAyari;
+
 /// Testler Android'deymiş gibi çalışsın.
 final android = TargetPlatformVariant.only(TargetPlatform.android);
 
@@ -28,7 +30,17 @@ const int _izinReddedildi = 0;
 
 /// Kurulan bir bildirim.
 class PlanlananBildirim {
-  PlanlananBildirim(this.id, this.baslik, this.metin, this.zaman, this.yuk);
+  PlanlananBildirim(
+    this.id,
+    this.baslik,
+    this.metin,
+    this.zaman,
+    this.yuk, [
+    this.dugmeler = const [],
+  ]);
+
+  /// Bildirimdeki düğmelerin yazıları ("Aldım", "Ertele (10 dakika)").
+  final List<String> dugmeler;
 
   final int id;
   final String baslik;
@@ -114,6 +126,18 @@ class SahteTelefon {
   int dinlemeSayisi = 0;
   int titresimSayisi = 0;
 
+  /// Çalınan titreşim desenleri (sırayla).
+  final List<List<int>> titresimler = [];
+
+  /// `true` ise her titreşim dökümde "(titreşim: ...)" diye görünür.
+  bool titresimleriDokumeYaz = false;
+
+  /// Ses motoruna verilen konuşma hızları (sırayla).
+  final List<double> konusmaHizlari = [];
+
+  /// Ses motorunun kaç kez susturulduğu.
+  int susturmaSayisi = 0;
+
   /// Kaç cümle uygulamanın kendi ses motoruyla, kaçı TalkBack'le söylendi.
   int sesMotoruKonusmasi = 0;
   int talkBackDuyurusu = 0;
@@ -144,6 +168,12 @@ class SahteTelefon {
           final a = c.arguments;
           sesMotoruKonusmasi++;
           dokum.uygulama(a is Map ? '${a['text']}' : '$a');
+          return 1;
+        case 'setSpeechRate':
+          konusmaHizlari.add((c.arguments as num).toDouble());
+          return 1;
+        case 'stop':
+          susturmaSayisi++;
           return 1;
         case 'isLanguageAvailable':
         case 'isLanguageInstalled':
@@ -247,12 +277,18 @@ class SahteTelefon {
             };
           case 'zonedSchedule':
             final a = c.arguments as Map;
+            final ozel = a['platformSpecifics'];
+            final eylemler = ozel is Map ? ozel['actions'] : null;
             final b = PlanlananBildirim(
               a['id'] as int,
               '${a['title']}',
               '${a['body']}',
               '${a['scheduledDateTime']}',
               '${a['payload']}',
+              [
+                if (eylemler is List)
+                  for (final e in eylemler) '${(e as Map)['title']}',
+              ],
             );
             bildirimler[b.id] = b;
             kurmaGecmisi.add(b);
@@ -324,7 +360,17 @@ class SahteTelefon {
 
     _m.setMockMethodCallHandler(const MethodChannel('vibration'), (c) async {
       if (c.method == 'hasVibrator') return true;
-      if (c.method == 'vibrate') titresimSayisi++;
+      if (c.method == 'vibrate') {
+        titresimSayisi++;
+        final desen = [
+          for (final v in ((c.arguments as Map)['pattern'] as List? ?? []))
+            v as int,
+        ];
+        titresimler.add(desen);
+        if (titresimleriDokumeYaz) {
+          dokum.olay('titreşim: ${titresimAdi(desen)}');
+        }
+      }
       return null;
     });
     // Kutu yazısını okuyan yazı tanıma (ML Kit): kapatılırken çağrılır.
@@ -403,8 +449,25 @@ class SahteTelefon {
 // Senaryo yardımcıları
 // ---------------------------------------------------------------------------
 
-/// Her senaryodan önce: boş telefon hafızası.
-void hafizayiTemizle() => SharedPreferences.setMockInitialValues({});
+/// Titreşim deseninin okunur adı: "kısa", "iki kısa", "uzun"...
+String titresimAdi(List<int> desen) {
+  final parcalar = [
+    for (var i = 1; i < desen.length; i += 2) desen[i] >= 700 ? 'uzun' : 'kısa',
+  ];
+  if (parcalar.isEmpty) return 'yok';
+  return parcalar.join(' + ');
+}
+
+/// Her senaryodan önce: telefon hafızası, ilk kullanım rehberini görmüş ve
+/// "Dokunarak dinle"yi kapatmış bir kullanıcınınki gibi (bu senaryolar o
+/// özellikler eklenmeden önce yazıldı; bkz. [eskiTestlerinOnAyari]).
+void hafizayiTemizle() =>
+    SharedPreferences.setMockInitialValues({...eskiTestlerinOnAyari});
+
+/// Yeni senaryolar için: hiç kullanılmamış bir telefon (varsayılan ayarlar,
+/// rehber görülmemiş).
+void yeniTelefon([Map<String, Object> ayarlar = const {}]) =>
+    SharedPreferences.setMockInitialValues({...ayarlar});
 
 /// Uygulamayı açar ve açılışın bitmesini bekler.
 Future<void> uygulamayiAc(WidgetTester tester, SahteTelefon telefon) async {
@@ -478,13 +541,56 @@ TaramaEkraniState ekran(WidgetTester tester) =>
 /// Liste tembel kurulduğu için baştan sona adım adım kaydırılarak aranır.
 Future<bool> listedeVar(WidgetTester tester, String yazi) async {
   final bulucu = find.textContaining(yazi);
-  final konum = tester
-      .state<ScrollableState>(find.byType(Scrollable).last)
-      .position;
+  // Yazı alanlarının (not ekranı) kendi iç kaydırıcısı atlanır.
+  final kaydirici = find
+      .byType(Scrollable)
+      .evaluate()
+      .where((e) => e.findAncestorWidgetOfExactType<EditableText>() == null)
+      .last;
+  final konum =
+      ((kaydirici as StatefulElement).state as ScrollableState).position;
   for (var kayma = 0.0; ; kayma += 150) {
     konum.jumpTo(kayma.clamp(0, konum.maxScrollExtent));
     await tester.pump();
     if (bulucu.evaluate().isNotEmpty) return true;
     if (kayma >= konum.maxScrollExtent) return false;
   }
+}
+
+/// "Dokunarak dinle" açıkken bir tuşa bir kez dokunur.
+Future<void> birKezDokun(
+  WidgetTester tester,
+  SahteTelefon telefon,
+  String yazi, {
+  int saniye = 2,
+}) async {
+  final bulucu = find.text(yazi);
+  if (bulucu.evaluate().isEmpty) {
+    expect(await listedeVar(tester, yazi), isTrue, reason: '"$yazi" yok');
+  }
+  await tester.ensureVisible(bulucu.first);
+  await tester.pump();
+  telefon.dokum.kullanici('"$yazi" tuşuna bir kez dokundu');
+  await tester.tap(bulucu.first);
+  await bekle(tester, saniye: saniye);
+}
+
+/// "Dokunarak dinle" açıkken bir tuşa hızlıca iki kez dokunur.
+Future<void> ikiKezDokun(
+  WidgetTester tester,
+  SahteTelefon telefon,
+  String yazi, {
+  int saniye = 2,
+}) async {
+  final bulucu = find.text(yazi);
+  if (bulucu.evaluate().isEmpty) {
+    expect(await listedeVar(tester, yazi), isTrue, reason: '"$yazi" yok');
+  }
+  await tester.ensureVisible(bulucu.first);
+  await tester.pump();
+  telefon.dokum.kullanici('"$yazi" tuşuna iki kez dokundu');
+  await tester.tap(bulucu.first);
+  await tester.pump(const Duration(milliseconds: 150));
+  await tester.tap(bulucu.first);
+  await bekle(tester, saniye: saniye);
 }

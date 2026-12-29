@@ -8,7 +8,8 @@ import 'ajanda.dart';
 /// "Aldım" denmezse ana hatırlatmadan kaç dakika sonra tekrar hatırlatılır.
 const List<int> tekrarDakikalari = [10, 20];
 
-/// "Ertele" denince kaç dakika sonra tekrar hatırlatılır.
+/// "Ertele" için varsayılan süre (dakika). Kullanıcı Ayarlar ekranından
+/// 5, 10 ya da 15 dakika seçebilir (bkz. `AyarlarModeli.ertelemeDakikasi`).
 const int ertelemeDakikasi = 10;
 
 /// Bugünkü hatırlatma zamanı (ek dakikasız).

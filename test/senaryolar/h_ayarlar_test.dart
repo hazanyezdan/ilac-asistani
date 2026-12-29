@@ -1,9 +1,9 @@
 /// Senaryo h: ayarlar ve uygulama yeniden açılınca korunması.
 ///
-/// Uygulamada yalnızca iki ayar var: "Bip sesiyle yönlendirme" ve "Ekrana iki
-/// kez dokununca dinle". Konuşma hızı, yazı boyutu, renk teması, erteleme
-/// süresi ve titreşim ayarları uygulamada bulunmadığı için test edilmedi
-/// (raporda belirtildi).
+/// Bu dosya "Bip sesiyle yönlendirme" ve "Ekrana iki kez dokununca dinle"
+/// ayarlarını dener. Sonradan eklenen Ayarlar ekranı (konuşma hızı, yazı
+/// boyutu, renk teması, erteleme süresi, titreşim, dokunarak dinle)
+/// h_ayarlar_ekrani_test.dart dosyasında denenir.
 library;
 
 import 'package:flutter/widgets.dart';

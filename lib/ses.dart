@@ -66,12 +66,27 @@ class SesServisi {
   String _sonDuyulan = '';
   void Function(String metin, bool son)? _sonucIsleyici;
 
+  /// Konuşma hızı (flutter_tts değeri; 0.5 normal).
+  double _hiz = 0.5;
+  double get hiz => _hiz;
+
   Future<void> hazirla() async {
     await _tts.setLanguage('tr-TR');
-    await _tts.setSpeechRate(0.5);
+    await _tts.setSpeechRate(_hiz);
     // speak() konuşma bitene kadar beklesin; böylece sözler üst üste binmez.
     await _tts.awaitSpeakCompletion(true);
     await turkceSesiDenetle();
+  }
+
+  /// Konuşma hızını değiştirir; sonraki bütün konuşmalara uygulanır.
+  /// (TalkBack açıkken TalkBack kendi hızıyla okur.)
+  Future<void> hizAyarla(double hiz) async {
+    _hiz = hiz;
+    try {
+      await _tts.setSpeechRate(hiz);
+    } catch (e) {
+      debugPrint('Konuşma hızı ayarlanamadı: $e');
+    }
   }
 
   /// Türkçe sesin yüklü olup olmadığını yeniden kontrol eder (kullanıcı

@@ -12,34 +12,101 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Sade, koyu zeminli renk paleti.
-abstract final class Renkler {
-  /// Ekranın zemini (koyu antrasit).
-  static const arkaPlan = Color(0xFF0F1419);
+/// Bir renk teması.
+@immutable
+class RenkPaleti {
+  const RenkPaleti({
+    required this.ad,
+    required this.arkaPlan,
+    required this.yuzey,
+    required this.yazi,
+    required this.ikincilYazi,
+    required this.vurgu,
+    required this.vurguUstuYazi,
+    required this.uyari,
+    required this.pasifCerceve,
+    required this.kameraArka,
+  });
+
+  final String ad;
+
+  /// Ekranın zemini.
+  final Color arkaPlan;
 
   /// Kartlar, uyarı kutuları ve ikincil düğmelerin zemini.
-  static const yuzey = Color(0xFF1B232C);
+  final Color yuzey;
 
   /// Ana yazı rengi.
-  static const yazi = Color(0xFFFFFFFF);
+  final Color yazi;
 
   /// Açıklama gibi ikincil yazılar.
-  static const ikincilYazi = Color(0xFFD5DEE7);
+  final Color ikincilYazi;
 
-  /// Ana düğmelerin zemini ve çerçeveler (açık mavi).
-  static const vurgu = Color(0xFF8CD2FF);
+  /// Ana düğmelerin zemini ve çerçeveler.
+  final Color vurgu;
 
   /// Ana düğmelerin üzerindeki yazı ve simgeler.
-  static const vurguUstuYazi = Color(0xFF06121C);
+  final Color vurguUstuYazi;
 
-  /// Uyarı çerçevesi, uyarı simgesi ve başlıklar (amber).
-  static const uyari = Color(0xFFFFCF5C);
+  /// Uyarı çerçevesi, uyarı simgesi ve başlıklar.
+  final Color uyari;
 
   /// Kullanılamayan düğmenin çerçevesi.
-  static const pasifCerceve = Color(0xFF8A98A6);
+  final Color pasifCerceve;
 
   /// Kamera kapalıyken kamera alanının zemini.
-  static const kameraArka = Color(0xFF000000);
+  final Color kameraArka;
+}
+
+/// "Siyah üzerine beyaz": beyaz yazı, açık mavi düğmeler, amber başlıklar.
+const siyahUzerineBeyazPalet = RenkPaleti(
+  ad: 'Siyah üzerine beyaz',
+  arkaPlan: Color(0xFF000000),
+  yuzey: Color(0xFF1B232C),
+  yazi: Color(0xFFFFFFFF),
+  ikincilYazi: Color(0xFFD5DEE7),
+  vurgu: Color(0xFF8CD2FF),
+  vurguUstuYazi: Color(0xFF06121C),
+  uyari: Color(0xFFFFCF5C),
+  pasifCerceve: Color(0xFF8A98A6),
+  kameraArka: Color(0xFF000000),
+);
+
+/// "Siyah üzerine sarı": sarı yazı, sarı düğmeler üzerinde siyah yazı,
+/// beyaz başlıklar.
+const siyahUzerineSariPalet = RenkPaleti(
+  ad: 'Siyah üzerine sarı',
+  arkaPlan: Color(0xFF000000),
+  yuzey: Color(0xFF161616),
+  yazi: Color(0xFFFFE14D),
+  ikincilYazi: Color(0xFFFFF0A8),
+  vurgu: Color(0xFFFFD60A),
+  vurguUstuYazi: Color(0xFF000000),
+  uyari: Color(0xFFFFFFFF),
+  pasifCerceve: Color(0xFF9A9A9A),
+  kameraArka: Color(0xFF000000),
+);
+
+/// Uygulamanın bütün paletleri.
+const List<RenkPaleti> renkPaletleri = [
+  siyahUzerineBeyazPalet,
+  siyahUzerineSariPalet,
+];
+
+/// Şu an kullanılan paletin renkleri. Tema değişince uygulama
+/// [Renkler.palet]'i değiştirip ekranın tamamını yeniden çizer.
+abstract final class Renkler {
+  static RenkPaleti palet = siyahUzerineBeyazPalet;
+
+  static Color get arkaPlan => palet.arkaPlan;
+  static Color get yuzey => palet.yuzey;
+  static Color get yazi => palet.yazi;
+  static Color get ikincilYazi => palet.ikincilYazi;
+  static Color get vurgu => palet.vurgu;
+  static Color get vurguUstuYazi => palet.vurguUstuYazi;
+  static Color get uyari => palet.uyari;
+  static Color get pasifCerceve => palet.pasifCerceve;
+  static Color get kameraArka => palet.kameraArka;
 }
 
 /// Yazı boyutları (punto). En küçüğü 22'dir.
@@ -67,64 +134,45 @@ double kontrastOrani(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
-/// Uygulamada yan yana kullanılan renk çiftleri ve gereken en düşük oran.
-/// Testler bu listeyi denetler; README'deki tablo da buradan üretilmiştir.
-const List<({String ad, Color on, Color zemin, double enAz})> renkCiftleri = [
-  (ad: 'Yazı / zemin', on: Renkler.yazi, zemin: Renkler.arkaPlan, enAz: 7),
-  (
-    ad: 'İkincil yazı / zemin',
-    on: Renkler.ikincilYazi,
-    zemin: Renkler.arkaPlan,
-    enAz: 7,
-  ),
-  (ad: 'Yazı / kart', on: Renkler.yazi, zemin: Renkler.yuzey, enAz: 7),
-  (
-    ad: 'İkincil yazı / kart',
-    on: Renkler.ikincilYazi,
-    zemin: Renkler.yuzey,
-    enAz: 7,
-  ),
+/// Bir palette yan yana kullanılan renk çiftleri ve gereken en düşük oran.
+/// Testler her paleti bu listeyle denetler.
+List<({String ad, Color on, Color zemin, double enAz})> paletRenkCiftleri(
+  RenkPaleti p,
+) => [
+  (ad: 'Yazı / zemin', on: p.yazi, zemin: p.arkaPlan, enAz: 7),
+  (ad: 'İkincil yazı / zemin', on: p.ikincilYazi, zemin: p.arkaPlan, enAz: 7),
+  (ad: 'Yazı / kart', on: p.yazi, zemin: p.yuzey, enAz: 7),
+  (ad: 'İkincil yazı / kart', on: p.ikincilYazi, zemin: p.yuzey, enAz: 7),
   (
     ad: 'Ana düğme yazısı / ana düğme',
-    on: Renkler.vurguUstuYazi,
-    zemin: Renkler.vurgu,
+    on: p.vurguUstuYazi,
+    zemin: p.vurgu,
     enAz: 7,
   ),
-  (
-    ad: 'Uyarı yazısı / zemin',
-    on: Renkler.uyari,
-    zemin: Renkler.arkaPlan,
-    enAz: 7,
-  ),
-  (ad: 'Uyarı yazısı / kart', on: Renkler.uyari, zemin: Renkler.yuzey, enAz: 7),
-  (
-    ad: 'Yazı / kamera alanı',
-    on: Renkler.yazi,
-    zemin: Renkler.kameraArka,
-    enAz: 7,
-  ),
-  (
-    ad: 'Ana düğme / zemin',
-    on: Renkler.vurgu,
-    zemin: Renkler.arkaPlan,
-    enAz: 3,
-  ),
-  (ad: 'Çerçeve / kart', on: Renkler.vurgu, zemin: Renkler.yuzey, enAz: 3),
+  (ad: 'Uyarı yazısı / zemin', on: p.uyari, zemin: p.arkaPlan, enAz: 7),
+  (ad: 'Uyarı yazısı / kart', on: p.uyari, zemin: p.yuzey, enAz: 7),
+  (ad: 'Yazı / kamera alanı', on: p.yazi, zemin: p.kameraArka, enAz: 7),
+  (ad: 'Ana düğme / zemin', on: p.vurgu, zemin: p.arkaPlan, enAz: 3),
+  (ad: 'Çerçeve / kart', on: p.vurgu, zemin: p.yuzey, enAz: 3),
   (
     ad: 'Pasif düğme çerçevesi / zemin',
-    on: Renkler.pasifCerceve,
-    zemin: Renkler.arkaPlan,
+    on: p.pasifCerceve,
+    zemin: p.arkaPlan,
     enAz: 3,
   ),
 ];
 
+/// Şu anki paletin renk çiftleri.
+List<({String ad, Color on, Color zemin, double enAz})> get renkCiftleri =>
+    paletRenkCiftleri(Renkler.palet);
+
 /// Uygulamanın teması.
 ThemeData uygulamaTemasi() {
-  const yazi = TextStyle(fontSize: YaziBoyutu.normal, color: Renkler.yazi);
+  final yazi = TextStyle(fontSize: YaziBoyutu.normal, color: Renkler.yazi);
   return ThemeData(
     brightness: Brightness.dark,
     scaffoldBackgroundColor: Renkler.arkaPlan,
-    colorScheme: const ColorScheme.dark(
+    colorScheme: ColorScheme.dark(
       primary: Renkler.vurgu,
       onPrimary: Renkler.vurguUstuYazi,
       secondary: Renkler.uyari,
@@ -132,7 +180,7 @@ ThemeData uygulamaTemasi() {
       surface: Renkler.arkaPlan,
       onSurface: Renkler.yazi,
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: Renkler.arkaPlan,
       foregroundColor: Renkler.yazi,
       titleTextStyle: TextStyle(
@@ -141,13 +189,13 @@ ThemeData uygulamaTemasi() {
         color: Renkler.yazi,
       ),
     ),
-    textTheme: const TextTheme(
+    textTheme: TextTheme(
       bodyLarge: yazi,
       bodyMedium: yazi,
       titleMedium: yazi,
       labelLarge: yazi,
     ),
-    dialogTheme: const DialogThemeData(
+    dialogTheme: DialogThemeData(
       backgroundColor: Renkler.yuzey,
       contentTextStyle: yazi,
     ),
@@ -160,7 +208,7 @@ ThemeData uygulamaTemasi() {
       trackColor: WidgetStateProperty.resolveWith(
         (d) => d.contains(WidgetState.selected) ? Renkler.vurgu : Renkler.yuzey,
       ),
-      trackOutlineColor: const WidgetStatePropertyAll(Renkler.pasifCerceve),
+      trackOutlineColor: WidgetStatePropertyAll(Renkler.pasifCerceve),
     ),
   );
 }

@@ -11,6 +11,7 @@ import 'package:timezone/data/latest.dart' as tzveri;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'ajanda.dart';
+import 'ayarlar.dart';
 import 'zamanlama.dart';
 
 const String aldimEylemi = 'aldim';
@@ -39,9 +40,15 @@ Future<void> bildirimArkaPlanYaniti(NotificationResponse yanit) async {
 }
 
 class HatirlatmaServisi {
-  HatirlatmaServisi({AjandaDeposu? depo}) : depo = depo ?? AjandaDeposu();
+  HatirlatmaServisi({AjandaDeposu? depo, AyarDeposu? ayarlar})
+    : depo = depo ?? AjandaDeposu(),
+      ayarlar = ayarlar ?? AyarDeposu();
 
   final AjandaDeposu depo;
+
+  /// Erteleme süresi buradan okunur; bildirim düğmesine uygulama kapalıyken
+  /// basıldığında da kullanıcının seçtiği süre geçerli olsun.
+  final AyarDeposu ayarlar;
   final FlutterLocalNotificationsPlugin _eklenti =
       FlutterLocalNotificationsPlugin();
 
@@ -139,7 +146,10 @@ class HatirlatmaServisi {
       ? AndroidScheduleMode.exactAllowWhileIdle
       : AndroidScheduleMode.inexactAllowWhileIdle;
 
-  NotificationDetails _ayrinti() => const NotificationDetails(
+  /// Bildirimdeki erteleme düğmesinin yazısı: "Ertele (10 dakika)".
+  static String erteleDugmesiYazisi(int dakika) => 'Ertele ($dakika dakika)';
+
+  NotificationDetails _ayrinti(int ertelemeDakikasi) => NotificationDetails(
     android: AndroidNotificationDetails(
       'ilac_hatirlatma',
       'İlaç hatırlatmaları',
@@ -153,7 +163,10 @@ class HatirlatmaServisi {
       playSound: true,
       actions: [
         AndroidNotificationAction(aldimEylemi, 'Aldım'),
-        AndroidNotificationAction(erteleEylemi, 'Ertele (10 dakika)'),
+        AndroidNotificationAction(
+          erteleEylemi,
+          erteleDugmesiYazisi(ertelemeDakikasi),
+        ),
       ],
     ),
   );
@@ -203,6 +216,7 @@ class HatirlatmaServisi {
   Future<void> kur(Hatirlatma h) async {
     final simdi = _simdi;
     final kip = await _zamanlamaKipi();
+    final ayrinti = _ayrinti(await ayarlar.ertelemeDakikasi());
     final alindi = bugunYapildiMi(h.sonAlim, h, simdi);
     final ertelendi = bugunYapildiMi(h.sonErteleme, h, simdi);
 
@@ -211,7 +225,7 @@ class HatirlatmaServisi {
       title: 'İlaç zamanı',
       body: bildirimMetni(h),
       scheduledDate: sonrakiZaman(simdi, h.saat, h.dakika, bugunuAtla: alindi),
-      notificationDetails: _ayrinti(),
+      notificationDetails: ayrinti,
       androidScheduleMode: kip,
       matchDateTimeComponents: DateTimeComponents.time,
       payload: _yuk(h),
@@ -229,7 +243,7 @@ class HatirlatmaServisi {
           ekDakika: ek,
           bugunuAtla: alindi || ertelendi,
         ),
-        notificationDetails: _ayrinti(),
+        notificationDetails: ayrinti,
         androidScheduleMode: kip,
         matchDateTimeComponents: DateTimeComponents.time,
         payload: _yuk(h),
@@ -320,7 +334,8 @@ class HatirlatmaServisi {
     return h;
   }
 
-  /// "Ertele": 10 dakika sonra yeniden hatırlatır; bugünün diğer
+  /// "Ertele": ayarlardaki süre (5, 10 ya da 15 dakika) sonra yeniden
+  /// hatırlatır; bugünün diğer
   /// tekrarlarını iptal eder ki bildirimler üst üste binmesin.
   Future<Hatirlatma?> ertele(int? hatirlatmaId) async {
     if (hatirlatmaId == null) return null;
@@ -331,12 +346,13 @@ class HatirlatmaServisi {
     ajanda.guncelle(h);
     await depo.kaydet(ajanda);
     await kur(h);
+    final dakika = await ayarlar.ertelemeDakikasi();
     await _eklenti.zonedSchedule(
       id: _bildirimNo(h, _ertelemeBildirimi),
       title: 'Ertelenen ilaç hatırlatması',
       body: bildirimMetni(h),
-      scheduledDate: _simdi.add(const Duration(minutes: ertelemeDakikasi)),
-      notificationDetails: _ayrinti(),
+      scheduledDate: _simdi.add(Duration(minutes: dakika)),
+      notificationDetails: _ayrinti(dakika),
       androidScheduleMode: await _zamanlamaKipi(),
       payload: _yuk(h),
     );
