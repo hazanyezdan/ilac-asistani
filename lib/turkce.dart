@@ -63,6 +63,18 @@ String ekliSaatMetni(int saat, int dakika) {
   return "${saatMetni(saat, dakika)}'${bulunmaEki(okunus)}";
 }
 
+/// Cümlenin ilk harfini Türkçeye uygun büyütür ("sabah" → "Sabah",
+/// "ilaç" → "İlaç").
+String buyukHarfleBasla(String metin) {
+  if (metin.isEmpty) return metin;
+  final ilk = switch (metin[0]) {
+    'i' => 'İ',
+    'ı' => 'I',
+    final h => h.toUpperCase(),
+  };
+  return '$ilk${metin.substring(1)}';
+}
+
 /// Saate göre günün bölümü: sabah, öğlen, öğleden sonra, akşam, gece.
 String gununBolumu(int saat) {
   if (saat >= 5 && saat < 12) return 'sabah';

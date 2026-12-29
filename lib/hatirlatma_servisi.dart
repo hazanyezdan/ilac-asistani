@@ -52,12 +52,44 @@ class HatirlatmaServisi {
 
   static bool _saatDilimiHazir = false;
 
-  /// Bildirim saatleri Türkiye saatine göre hesaplanır.
+  /// Bildirim saatleri telefonun saatine göre hesaplanır; böylece
+  /// uygulamanın içindeki kontroller ("şu anki hatırlatma", "bugün aldım
+  /// mı") ile bildirimler aynı saate bakar.
   static void saatDilimiHazirla() {
-    if (_saatDilimiHazir) return;
-    tzveri.initializeTimeZones();
-    tz.setLocalLocation(tz.getLocation('Europe/Istanbul'));
-    _saatDilimiHazir = true;
+    if (!_saatDilimiHazir) {
+      tzveri.initializeTimeZones();
+      _saatDilimiHazir = true;
+    }
+    // Her çağrıda yeniden seçilir: telefonun saat dilimi ya da yaz/kış
+    // saati değişmiş olabilir.
+    tz.setLocalLocation(saatDilimiSec(DateTime.now().timeZoneOffset));
+  }
+
+  /// Telefonun saat farkına uyan saat dilimi. Türkiye (UTC+3) için
+  /// "Europe/Istanbul"; başka bir farkta o farkı taşıyan sabit bir dilim
+  /// (ör. UTC+1 → "Etc/GMT-1"). Uygulama her açılışta ve uygulamaya her
+  /// geri dönüşte bildirimleri yeniden kurduğu için yaz/kış saati değişince
+  /// saatler o sırada düzelir.
+  static tz.Location saatDilimiSec(Duration fark) {
+    final istanbul = tz.getLocation('Europe/Istanbul');
+    if (tz.TZDateTime.now(istanbul).timeZoneOffset == fark) return istanbul;
+    final dakika = fark.inMinutes;
+    if (dakika % 60 == 0) {
+      // "Etc/GMT" adlarında işaret terstir: UTC+1 → "Etc/GMT-1".
+      final saat = dakika ~/ 60;
+      final ad = saat == 0
+          ? 'Etc/UTC'
+          : 'Etc/GMT${saat > 0 ? '-' : '+'}${saat.abs()}';
+      try {
+        return tz.getLocation(ad);
+      } catch (_) {}
+    }
+    // Yarım saatlik farklar (ör. Hindistan, UTC+5:30): bu farkı şu an
+    // taşıyan ilk gerçek bölge.
+    for (final yer in tz.timeZoneDatabase.locations.values) {
+      if (tz.TZDateTime.now(yer).timeZoneOffset == fark) return yer;
+    }
+    return istanbul;
   }
 
   static tz.TZDateTime get _simdi => tz.TZDateTime.now(tz.local);
@@ -256,6 +288,7 @@ class HatirlatmaServisi {
   /// Uygulama açılışında ajandadaki tüm hatırlatmaları yeniden kurar,
   /// ajandada olmayan eski bildirimleri temizler.
   Future<void> hepsiniYenidenKur(Ajanda ajanda) async {
+    saatDilimiHazirla();
     try {
       final bekleyenler = await _eklenti.pendingNotificationRequests();
       for (final b in bekleyenler) {

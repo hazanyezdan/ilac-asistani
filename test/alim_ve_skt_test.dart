@@ -56,8 +56,8 @@ void main() {
       ], DateTime(2026, 11, 19, 14));
       expect(
         ozet,
-        "Bugünkü kayıtlarınız. sabah 09:00 Ornekspirin 100 miligram: "
-        "aldınız, saat 09:05'te. akşam 20:00 Denemol 500 miligram: saati "
+        "Bugünkü kayıtlarınız. Sabah 09:00 Ornekspirin 100 miligram: "
+        "aldınız, saat 09:05'te. Akşam 20:00 Denemol 500 miligram: saati "
         "henüz gelmedi. Ayrıca bugün hatırlatma dışında 1 aldım kaydı var: "
         "saat 12:30'da.",
       );
@@ -264,7 +264,7 @@ void main() {
         );
       expect(
         a.okunacakMetin(bugun: bugun),
-        "1 hatırlatmanız var. sabah 09:00'da Ornekspirin 100 miligram. "
+        "1 hatırlatmanız var. Sabah 09:00'da Ornekspirin 100 miligram. "
         'Dikkat, Ornekspirin 100 miligram için kayıtlı kutunun son kullanma '
         'tarihine 12 gün kaldı (1 Aralık 2026).',
       );
