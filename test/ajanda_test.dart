@@ -43,8 +43,8 @@ void main() {
         ..ekle(saat: 9, dakika: 0);
       expect(
         a.okunacakMetin(),
-        "2 hatırlatmanız var. sabah 09:00'da ilacınız. "
-        "akşam 20:00'de Majezik 100 miligram.",
+        "2 hatırlatmanız var. Sabah 09:00'da ilacınız. "
+        "Akşam 20:00'de Majezik 100 miligram.",
       );
       expect(Ajanda().okunacakMetin(), 'Kurulu hatırlatmanız yok.');
     });

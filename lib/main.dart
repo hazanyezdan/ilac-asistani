@@ -746,6 +746,21 @@ class TaramaEkraniState extends State<TaramaEkrani>
         : _ajanda.saateGoreBul(saat);
 
     for (var deneme = 0; deneme < 2 && eslesenler.length != 1; deneme++) {
+      // Aynı saatte birden fazla ilaç varsa saat sormak işe yaramaz:
+      // hangisinin silineceği ilacın adıyla sorulur.
+      if (eslesenler.length > 1 && Ajanda.ayniSaatte(eslesenler)) {
+        final ilk = eslesenler.first;
+        final adlar = eslesenler.map((h) => h.okunacakAd).toList();
+        final cevap = await _sorVeDinle(
+          'Saat ${ilk.saatYazisi} için ${adlar.length} hatırlatma var: '
+          '${adlar.sublist(0, adlar.length - 1).join(', ')} ve ${adlar.last}. '
+          'Hangisini silmek istiyorsunuz? İlacın adını söyleyin.',
+        );
+        if (cevap == null) break;
+        final secilen = Ajanda.adaGoreSec(eslesenler, cevap);
+        if (secilen.isNotEmpty) eslesenler = secilen;
+        continue;
+      }
       final soru = eslesenler.length > 1
           ? 'Bu saatte birden fazla hatırlatma var. Sabah ya da akşam '
                 'diyerek saati tekrar söyler misiniz?'
@@ -771,7 +786,8 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// "Sil" düğmesiyle başlatıldıysa ekranda Evet/Hayır penceresi açılır.
   Future<void> _silOnayla(Hatirlatma h, {bool sesle = false}) async {
     final onay = await _onayAl(
-      '${gununBolumu(h.saat)} ${h.saatYazisi} ${h.okunacakAd} hatırlatması '
+      '${buyukHarfleBasla(gununBolumu(h.saat))} ${h.saatYazisi} '
+      '${h.okunacakAd} hatırlatması '
       'silinsin mi?',
       sesle: sesle,
     );
@@ -797,10 +813,14 @@ class TaramaEkraniState extends State<TaramaEkrani>
     await _konus(
       h == null
           ? 'Kaydedildi. İlacınızı aldığınızı not ettim.'
-          : 'Kaydedildi. ${h.okunacakAd} için bugünkü tekrar hatırlatmalarını '
-                'iptal ettim.',
+          : _aldimCumlesi(h),
     );
   }
+
+  /// Ekrandaki ve bildirimdeki "Aldım" düğmesi aynı cümleyi söyler.
+  static String _aldimCumlesi(Hatirlatma h) =>
+      'Kaydedildi. ${h.okunacakAd} için bugünkü tekrar hatırlatmalarını '
+      'iptal ettim.';
 
   /// "Ertele" düğmesi ya da sesli komutu.
   Future<void> _ertele() async {
@@ -830,7 +850,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
       if (h != null) {
         await _konus(
           yanit.actionId == aldimEylemi
-              ? 'Kaydedildi. İlacınızı aldığınızı not ettim.'
+              ? _aldimCumlesi(h)
               : 'Tamam, $ertelemeDakikasi dakika sonra tekrar hatırlatacağım.',
         );
       }

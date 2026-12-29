@@ -192,6 +192,43 @@ class Ajanda {
     return degisenler;
   }
 
+  /// İlacın adında birim, sayı gibi ayırt etmeyen kelimeler.
+  static const _ayirtEtmeyen = {
+    'miligram',
+    'mililitre',
+    'mikrogram',
+    'gram',
+    'yüzde',
+    've',
+    'ilacınız',
+  };
+
+  /// [adaylar] içinden, söylenen cümlede adı geçen hatırlatmalar.
+  /// "majezik olanı" ya da "coraspini" → o ilacın hatırlatması.
+  static List<Hatirlatma> adaGoreSec(List<Hatirlatma> adaylar, String cevap) {
+    // Türkçe harf ve büyük/küçük harf farkları yok sayılır
+    // ("CORASPIN", "coraspın", "Coraspini" aynı ilaç).
+    final duyulan = kelimeler(cevap)
+        .where((k) => k.length >= 3)
+        .map(asciiBuyuk)
+        .toList();
+    bool adiGeciyor(Hatirlatma h) => kelimeler(h.okunacakAd)
+        .where(
+          (k) =>
+              k.length >= 3 &&
+              !_ayirtEtmeyen.contains(k) &&
+              !RegExp(r'^[0-9]').hasMatch(k),
+        )
+        .map(asciiBuyuk)
+        .any((k) => duyulan.any((d) => d.startsWith(k) || k.startsWith(d)));
+    return adaylar.where(adiGeciyor).toList();
+  }
+
+  /// Hepsi aynı saat ve dakikada mı?
+  static bool ayniSaatte(List<Hatirlatma> liste) => liste.every(
+    (h) => h.saat == liste.first.saat && h.dakika == liste.first.dakika,
+  );
+
   /// "dokuzdaki hatırlatmayı sil" için eşleşenleri bulur. Sabah/akşam
   /// söylenmediyse 09:00 ile 21:00'in ikisi de eşleşir; dakika
   /// söylenmediyse o saatteki tüm dakikalar eşleşir.
@@ -270,8 +307,8 @@ class Ajanda {
     if (_liste.isEmpty) return 'Kurulu hatırlatmanız yok.';
     final parcalar = sirali.map(
       (h) =>
-          '${gununBolumu(h.saat)} ${ekliSaatMetni(h.saat, h.dakika)} '
-          '${h.okunacakAd}',
+          '${buyukHarfleBasla(gununBolumu(h.saat))} '
+          '${ekliSaatMetni(h.saat, h.dakika)} ${h.okunacakAd}',
     );
     final uyarilar = {for (final h in sirali) ?h.sktCumlesi(bugun: bugun)}
         .join(' ');
@@ -305,7 +342,9 @@ class Ajanda {
     String saatte(DateTime t) => ekliSaatMetni(t.hour, t.minute);
     final cumleler = <String>[];
     for (final h in sirali) {
-      final bas = '${gununBolumu(h.saat)} ${h.saatYazisi} ${h.okunacakAd}: ';
+      final bas =
+          '${buyukHarfleBasla(gununBolumu(h.saat))} ${h.saatYazisi} '
+          '${h.okunacakAd}: ';
       final alimlar = hatirlatmaya[h.id];
       final saatGeldi =
           simdi.hour * 60 + simdi.minute >= h.saat * 60 + h.dakika;

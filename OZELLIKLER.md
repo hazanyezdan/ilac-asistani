@@ -5,7 +5,8 @@ engelli kullanıcılar için yazılmış, yalnızca Android'de çalışan ve tam
 Türkçe konuşan bir Flutter uygulamasıdır. Nasıl kurulup çalıştırılacağı
 `README.md` dosyasındadır.
 
-> Not: Uygulama otomatik testlerle (189 test; ekran ve tuş testleri dahil)
+> Not: Uygulama otomatik testlerle (ekran, tuş ve uçtan uca senaryo testleri dahil;
+> ayrıntılar `TEST_RAPORU.md`)
 > kontrol edildi. Yeni tuşlu tasarım gerçek bir telefonda henüz denenmedi.
 > Telefonda denenmesi gereken noktalar en sonda “Bilinen sınırlar”
 > bölümünde.
@@ -167,7 +168,7 @@ yardım deyin.”
 Eskiden uygulama konuşurken mikrofon açık tutulur, kullanıcı konuşunca
 uygulama susardı. Bu özellik **kaldırıldı**: uygulama konuşurken mikrofon
 kapalıdır. Konuşmayı kesmek için “Sesli komut ver” düğmesine basılır
-(uygulama susar; ikinci basışta dinler).
+(uygulama susar ve hemen dinlemeye başlar).
 
 ---
 
@@ -232,8 +233,8 @@ Aynı ilaç için aynı saatte ikinci hatırlatma kurulmaz.
 
 ## 8. Bildirimler
 
-- Her hatırlatma için **her gün aynı saatte** bildirim gelir (Türkiye saati,
-  Europe/Istanbul).
+- Her hatırlatma için **her gün aynı saatte** bildirim gelir (telefonun
+  saatine göre; telefon Türkiye saatindeyse Europe/Istanbul).
 - Bildirim ilaç adıyla konuşur: **“Saat 09:00. Coraspin 100 miligram alma
   zamanı.”**
 - Bildirimde iki düğme vardır: **“Aldım”** ve **“Ertele (10 dakika)”**.
@@ -314,6 +315,9 @@ karşılaştırıp her ilaç için söyler:
 - **Silme:** “dokuzdaki hatırlatmayı sil” → onay sorulur → silinir.
   - “Dokuzdaki” hem 09:00'ı hem 21:00'ı kapsar; ikisi de varsa “sabah ya da
     akşam diyerek tekrar söyler misiniz?” diye sorar.
+  - Aynı saatte birden fazla ilaç varsa (ör. 09:00'da Coraspin ve Majezik)
+    ilaçların adını sayar ve “Hangisini silmek istiyorsunuz? İlacın adını
+    söyleyin.” diye sorar; “Majezik” denince onu siler.
   - Saat söylenmezse ve tek hatırlatma varsa onu siler; birden fazlaysa hangisi
     olduğunu sorar.
 - **“aldım”** kayıtları da saklanır (en son 500 kayıt).
