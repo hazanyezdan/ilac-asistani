@@ -23,6 +23,7 @@ enum KomutTuru {
   geriAl,
   ayrintiOku,
   notEkle,
+  ilacEkle,
   ayar,
   ayarlariAc,
   menuAc,
@@ -50,6 +51,7 @@ class Komut {
     this.acik,
     this.secenek,
     this.ayrinti = false,
+    this.coklu = false,
   });
 
   final KomutTuru tur;
@@ -69,6 +71,10 @@ class Komut {
 
   /// "Bugün ilacımı aldım mı, ayrıntılı" gibi: kısa özet yerine hepsi.
   final bool ayrinti;
+
+  /// "Okuttuğum ilaçların hepsi için dokuzda hatırlat": son okutulan
+  /// bütün ilaçlara aynı saatte hatırlatma.
+  final bool coklu;
 }
 
 enum Yanit { evet, hayir, belirsiz }
@@ -254,6 +260,11 @@ Komut komutuTani(String cumle) {
   if (k.any((w) => w == 'not' || w.startsWith('notu') || w == 'nota')) {
     return Komut(KomutTuru.notEkle, saat: saat);
   }
+  // "Başka ilaç ekle": birden fazla ilaca tek seferde hatırlatma için.
+  if (_baslayan(k, ['ekle']) &&
+      _baslayan(k, ['ilaç', 'ilac', 'başka', 'baska', 'kutu'])) {
+    return const Komut(KomutTuru.ilacEkle);
+  }
   if (_baslayan(k, ['sil']) || (k.contains('iptal') && hatirlatmaGeciyor)) {
     return Komut(KomutTuru.hatirlatmaSil, saat: saat);
   }
@@ -266,6 +277,12 @@ Komut komutuTani(String cumle) {
     return const Komut(KomutTuru.aldim);
   }
   if (_baslayan(k, ['ertele'])) return const Komut(KomutTuru.ertele);
+  // "Okuttuğum ilaçların hepsi için dokuzda hatırlat" ("okut" kelimesi
+  // ajanda okumayla karışmasın diye önce denenir).
+  if (hatirlatmaGeciyor &&
+      _baslayan(k, ['hepsi', 'tümü', 'tümün', 'ikisi', 'ilaçlar', 'ilaclar'])) {
+    return Komut(KomutTuru.hatirlatmaKur, saat: saat, coklu: true);
+  }
   if (_baslayan(k, ['ajanda']) ||
       (hatirlatmaGeciyor &&
           _baslayan(k, ['oku', 'söyle', 'neler', 'listele', 'say']))) {

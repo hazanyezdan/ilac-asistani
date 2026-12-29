@@ -24,6 +24,8 @@ void main() {
       'Coraspin kutusunun karekodunu kameraya tuttu',
     );
     await bas(tester, telefon, 'Hatırlatma kur');
+    expect(find.text('Coraspin 100 miligram'), findsOneWidget);
+    await bas(tester, telefon, 'Saat: Sabah 09:00');
     expect(find.text('09:00'), findsOneWidget);
     // Hazır saat: 09:00 → 12:00 → 20:00; sonra 15'er dakika.
     await bas(tester, telefon, 'Hazır saat');
@@ -35,6 +37,8 @@ void main() {
     await bas(tester, telefon, 'Daha erken');
     await bas(tester, telefon, 'Daha geç');
     expect(find.text('19:15'), findsOneWidget);
+    await bas(tester, telefon, 'Tamam');
+    expect(find.text('Saat: Akşam 19:15'), findsOneWidget);
     await bas(tester, telefon, 'Kaydet', saniye: 3);
 
     expect(

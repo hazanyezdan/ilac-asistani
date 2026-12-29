@@ -377,8 +377,8 @@ class EkranIskeleti extends StatelessWidget {
         leadingWidth: KoseTusu.genislik,
         leading: solKose ?? GeriTusu(ipucu: geriIpucu),
         automaticallyImplyLeading: false,
-        title: Semantics(header: true, child: Text(baslik)),
         actions: [?yardim],
+        bottom: EkranBasligi(baslik),
       ),
       body: SafeArea(
         child: Column(
@@ -448,6 +448,35 @@ class YardimDugmesi extends StatelessWidget {
         yardimMetni(
           ekran,
           dokunarakDinle: DokunarakDinleKapsami.oku(context)?.etkin ?? false,
+        ),
+      ),
+    );
+  }
+}
+
+/// Ekranın adı: Geri ve Yardım tuşlarının altında, tam genişlikte bir
+/// satırda yazılır (iki köşe tuşunun arasına sığmayıp kesilmesin).
+class EkranBasligi extends StatelessWidget implements PreferredSizeWidget {
+  const EkranBasligi(this.baslik, {super.key});
+
+  final String baslik;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(44);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Semantics(
+        header: true,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            baslik,
+            maxLines: 1,
+            style: Theme.of(context).appBarTheme.titleTextStyle,
+          ),
         ),
       ),
     );

@@ -12,6 +12,7 @@ import 'bip.dart';
 import 'cihaz.dart';
 import 'dokunarak_dinle.dart';
 import 'dugmeler.dart';
+import 'hatirlatma_kur_sayfasi.dart';
 import 'hatirlatma_servisi.dart';
 import 'hatirlatmalarim_sayfasi.dart';
 import 'ilac_veritabani.dart';
@@ -21,7 +22,6 @@ import 'not_sayfasi.dart';
 import 'rehber.dart';
 import 'komutlar.dart';
 import 'saat_ayristir.dart';
-import 'saat_secici.dart';
 import 'ses.dart';
 import 'tema.dart';
 import 'hata_yakalayici.dart';
@@ -141,8 +141,6 @@ class _IlacAsistaniAppState extends State<IlacAsistaniApp>
 
 /// Son okunan ilaç: hatırlatma kurarken kullanılır.
 /// [skt]: karekoddaki son kullanma tarihi (varsa).
-typedef OkunanIlac = ({String gtin, String? ad, DateTime? skt});
-
 class TaramaEkrani extends StatefulWidget {
   const TaramaEkrani({super.key});
 
@@ -164,7 +162,8 @@ class TaramaEkraniState extends State<TaramaEkrani>
   static const _yardimMetni =
       'Şunları söyleyebilirsiniz: tekrar söyle. Aldım. Ertele. '
       'Ajandamı oku. Hepsini oku. Dokuzdaki hatırlatmayı sil. Geri al. '
-      'Dokuzdaki hatırlatmaya not ekle. Bugün ilacımı aldım mı. '
+      'Dokuzdaki hatırlatmaya not ekle. Başka ilaç ekle. Okuttuğum '
+      'ilaçların hepsi için dokuzda hatırlat. Bugün ilacımı aldım mı. '
       'Feneri aç. Feneri kapat. Daha yavaş konuş. Titreşimi kapat. '
       'Tekrar hatırlatmayı kapat. Ayarları aç. Menüyü aç. Sus. '
       'Bip sesini kapat. Bip sesini aç. '
@@ -216,6 +215,21 @@ class TaramaEkraniState extends State<TaramaEkrani>
   String? _sonKod;
   DateTime _sonOkumaZamani = DateTime.fromMillisecondsSinceEpoch(0);
   OkunanIlac? _sonOkunanIlac;
+
+  /// Son okutulan ilaçlar ("okuttuğum ilaçların hepsi için dokuzda
+  /// hatırlat" sesli komutu için). Hatırlatma kurulunca boşaltılır.
+  final List<({OkunanIlac ilac, DateTime zaman})> _sonOkunanlar = [];
+  static const Duration _sonOkunanSuresi = Duration(minutes: 10);
+
+  /// Birden fazla ilaca tek seferde hatırlatma kurarken bekleyen liste.
+  HatirlatmaTaslagi? _taslak;
+
+  /// "Başka ilaç ekle"den sonra kameradan yeni kutu bekleniyor mu?
+  bool _eklemeBekleniyor = false;
+
+  /// Ekleme sesli komutla başladıysa okutulan kutu eklenince Hatırlatma kur
+  /// ekranı açılmaz; saat yine sesle söylenebilir.
+  bool _eklemeSesle = false;
 
   /// Bildirime dokunularak açılan hatırlatmanın numarası ("aldım" için).
   int? _sonBildirimId;
@@ -741,8 +755,16 @@ class TaramaEkraniState extends State<TaramaEkrani>
     final ilac = karekoduCoz(ham);
     final barkod = ilac?.gtin ?? rakamliBarkod(ham);
     final ad = _ilaclar.ad(barkod);
+    OkunanIlac? okunan;
     if (barkod != null && (ilac != null || ad != null)) {
-      _sonOkunanIlac = (gtin: barkod, ad: ad, skt: ilac?.sonKullanma);
+      okunan = (gtin: barkod, ad: ad, skt: ilac?.sonKullanma);
+      _sonOkunanIlac = okunan;
+      _sonOkunanlar
+        ..removeWhere((o) => o.ilac.gtin == barkod)
+        ..add((ilac: okunan, zaman: DateTime.now()));
+      if (_sonOkunanlar.length > HatirlatmaTaslagi.enFazla) {
+        _sonOkunanlar.removeAt(0);
+      }
     }
     // Hatırlatması kurulu bir ilacın yeni kutusu okutulduysa, son kullanma
     // uyarıları yeni kutunun tarihine göre kurulsun.
@@ -766,6 +788,12 @@ class TaramaEkraniState extends State<TaramaEkrani>
       ilacAdi: ad == null ? null : kisaAd(ad),
       adListedeYok: ad == null,
     );
+    // "Başka ilaç ekle" bekleniyorsa okutulan kutu listeye eklenir.
+    final taslak = _taslak;
+    if (_eklemeBekleniyor && taslak != null) {
+      await _taslagaEkle(taslak, okunan, metin, ilac?.sonKullanma);
+      return;
+    }
     final kontrol = _ajanda.ilacKontrolu(
       barkod,
       DateTime.now(),
@@ -894,12 +922,13 @@ class TaramaEkraniState extends State<TaramaEkrani>
 
   /// Sesli komutla hatırlatma kurma ("her gün saat dokuzda hatırlat").
   /// Yalnızca kullanıcı "Sesli komut ver" ile başlattığında çalışır.
-  Future<void> _hatirlatmaAkisi({SaatBilgisi? saat}) async {
-    final ilac = _sonOkunanIlac;
-    if (ilac == null) {
+  Future<void> _hatirlatmaAkisi({SaatBilgisi? saat, bool coklu = false}) async {
+    final ilaclar = _hatirlatilacakIlaclar(coklu: coklu);
+    if (ilaclar.isEmpty) {
       await _konus(_onceKarekod);
       return;
     }
+    final ilac = ilaclar.first;
 
     if (saat == null) {
       for (var deneme = 0; deneme < 2 && saat == null; deneme++) {
@@ -924,13 +953,23 @@ class TaramaEkraniState extends State<TaramaEkrani>
     // Onay: saat, sabah/akşam bilgisiyle açıkça söylenir.
     for (var deneme = 0; deneme < 2; deneme++) {
       final s = saat!;
-      final adKismi = ilac.ad == null ? '' : '${kisaAd(ilac.ad!)} için ';
+      final adKismi = ilaclar.length > 1
+          ? '${listeYaz([for (final i in ilaclar) ilacinOkunurAdi(i)])} için '
+          : ilac.ad == null
+          ? ''
+          : '${kisaAd(ilac.ad!)} için ';
       final cevap = await _evetHayirSor(
         '${adKismi}her gün ${gununBolumu(s.saat)} '
         '${ekliSaatMetni(s.saat, s.dakika)} hatırlatma kurulsun mu?',
       );
       if (cevap.yanit == Yanit.evet) {
-        await _hatirlatmaKaydet(ilac, s);
+        if (mounted) {
+          setState(() {
+            _taslak = null;
+            _eklemeBekleniyor = false;
+          });
+        }
+        await _hepsiniKaydet(ilaclar, s);
         return;
       }
       // "Hayır, akşam dokuzda" denirse yeni saati onaya sun.
@@ -950,6 +989,24 @@ class TaramaEkraniState extends State<TaramaEkrani>
       return;
     }
     await _konus('Hatırlatma kurmadım.');
+  }
+
+  /// Sesli komutla hatırlatma kurulacak ilaçlar: "Başka ilaç ekle" ile
+  /// toplanan liste, "hepsi" denirse son 10 dakikada okutulanlar, yoksa son
+  /// okutulan ilaç.
+  List<OkunanIlac> _hatirlatilacakIlaclar({required bool coklu}) {
+    final taslak = _taslak;
+    if (taslak != null) return List.of(taslak.ilaclar);
+    if (coklu) {
+      final sinir = DateTime.now().subtract(_sonOkunanSuresi);
+      final sonlar = [
+        for (final o in _sonOkunanlar)
+          if (o.zaman.isAfter(sinir)) o.ilac,
+      ];
+      if (sonlar.isNotEmpty) return sonlar;
+    }
+    final ilac = _sonOkunanIlac;
+    return ilac == null ? const [] : [ilac];
   }
 
   Future<void> _hatirlatmaKaydet(
@@ -1282,7 +1339,9 @@ class TaramaEkraniState extends State<TaramaEkrani>
       case KomutTuru.ajandaOku:
         await _ajandayiOku();
       case KomutTuru.hatirlatmaKur:
-        await _hatirlatmaAkisi(saat: komut.saat);
+        await _hatirlatmaAkisi(saat: komut.saat, coklu: komut.coklu);
+      case KomutTuru.ilacEkle:
+        await _sesliIlacEkle();
       case KomutTuru.hatirlatmaSil:
         await _silAkisi(komut.saat);
       case KomutTuru.aldim:
@@ -1331,30 +1390,174 @@ class TaramaEkraniState extends State<TaramaEkrani>
   // Ekrandaki tuşlar
   // ---------------------------------------------------------------------
 
-  /// "Hatırlatma kur" düğmesi: son okutulan ilaç için saat seçme ekranını
-  /// açar. Saat sesle değil tuşlarla seçilir; "Kaydet" ile kurulur.
+  /// "Hatırlatma kur" düğmesi: son okutulan ilaç için "Hatırlatma kur"
+  /// ekranını açar. Saat tuşlarla seçilir; "Başka ilaç ekle" ile aynı saate
+  /// başka ilaçlar da eklenir; "Kaydet" hepsini kurar.
   Future<void> _hatirlatmaKurDugmesi() async {
     final ilac = _sonOkunanIlac;
     if (ilac == null) {
       await _konus(_onceKarekod);
       return;
     }
+    _taslak = HatirlatmaTaslagi(ilac);
+    await _taslagiAc();
+  }
+
+  /// "Hatırlatma kur" ekranını açar ve dönüşe göre hatırlatmaları kurar ya
+  /// da yeni kutu beklemeye geçer.
+  Future<void> _taslagiAc({String? ek}) async {
+    final taslak = _taslak;
+    if (taslak == null) return;
     _bipleriDurdur();
     await _mesgulken(() async {
       await _ses.sustur();
-      final secim = await _ekranAc<HatirlatmaSecimi>(
-        (_) => SaatSeciciSayfasi(
-          ilacAdi: ilac.ad == null ? null : kisaAd(ilac.ad!),
+      if (mounted) {
+        setState(() {
+          _eklemeBekleniyor = false;
+          _eklemeSesle = false;
+        });
+      }
+      final secim = await _ekranAc<TaslakSecimi>(
+        (_) => HatirlatmaKurSayfasi(
+          taslak: taslak,
           soyle: _ses.soyle,
+          acilisEki: ek,
         ),
       );
       if (_isler.iptalEdildi || !mounted) return;
-      if (secim == null) {
-        await _konus('Hatırlatma kurulmadı.');
+      switch (secim) {
+        case null:
+          setState(() => _taslak = null);
+          await _konus('Hatırlatma kurulmadı.');
+        case TaslakSecimi.kaydet:
+          setState(() => _taslak = null);
+          await _hepsiniKaydet(taslak.ilaclar, taslak.saat);
+        case TaslakSecimi.baskaIlacEkle:
+          await _eklemeyiBaslat(sesle: false);
+      }
+    });
+  }
+
+  /// Ana ekranda yeni kutu beklemeye geçer. Sol tuş "Hatırlatmaya dön" olur.
+  Future<void> _eklemeyiBaslat({required bool sesle}) async {
+    setState(() {
+      _eklemeBekleniyor = true;
+      _eklemeSesle = sesle;
+    });
+    final kamera = _kameraIzniVar ? '' : ' Önce Kamerayı aç tuşuna basın.';
+    await _konus(
+      'Eklenecek ilacın kutusunu kameraya tutun.$kamera '
+      '${sesle ? 'Bitince Sesli komut ver tuşuna basıp saati söyleyin.' : 'Vazgeçmek için Hatırlatmaya dön tuşuna basın.'}',
+    );
+  }
+
+  /// Sesli komut: "başka ilaç ekle".
+  Future<void> _sesliIlacEkle() async {
+    final ilac = _sonOkunanIlac;
+    if (_taslak == null) {
+      if (ilac == null) {
+        await _konus(_onceKarekod);
         return;
       }
-      await _hatirlatmaKaydet(ilac, secim.saat, not: secim.not);
-    });
+      _taslak = HatirlatmaTaslagi(ilac);
+    }
+    if (_taslak!.doluMu) {
+      await _konus(
+        'En fazla ${HatirlatmaTaslagi.enFazla} ilaç eklenebilir. '
+        '${_taslak!.ilacCumlesi}.',
+      );
+      return;
+    }
+    await _eklemeyiBaslat(sesle: true);
+  }
+
+  /// "Hatırlatmaya dön" tuşu: kutu eklemeden Hatırlatma kur ekranına döner.
+  Future<void> _hatirlatmayaDon() => _taslagiAc();
+
+  /// "Başka ilaç ekle"den sonra okutulan kutu listeye eklenir.
+  Future<void> _taslagaEkle(
+    HatirlatmaTaslagi taslak,
+    OkunanIlac? okunan,
+    String metin,
+    DateTime? skt,
+  ) async {
+    if (_isler.iptalEdildi) return;
+    if (okunan == null) {
+      _titret(TitresimDeseni.uyari);
+      await _konus(
+        '$metin Bu kutu için hatırlatma kurulamaz. Başka bir kutu okutun.',
+      );
+      return;
+    }
+    final String sonuc;
+    if (taslak.iceriyor(okunan.gtin)) {
+      sonuc = '$metin Bu ilaç zaten listede.';
+    } else {
+      taslak.ekle(okunan);
+      sonuc = '$metin Listeye eklendi.';
+    }
+    unawaited(_titresim.okundu(sonuc: okumaSonucuDeseni(sonKullanma: skt)));
+    if (_eklemeSesle) {
+      final devam = taslak.doluMu
+          ? 'Liste doldu.'
+          : 'Başka ilaç için kutuyu okutun ya da';
+      await _konus(
+        '$sonuc ${taslak.ilacCumlesi}. $devam Sesli komut ver tuşuna basıp '
+        'saati söyleyin.',
+      );
+      if (taslak.doluMu && mounted) {
+        setState(() => _eklemeBekleniyor = false);
+      }
+      return;
+    }
+    // Okutma işinin içinde Hatırlatma kur ekranı yeniden açılır.
+    await _taslagiAc(ek: sonuc);
+  }
+
+  /// Aynı saate birden fazla ilaç için hatırlatma kurar.
+  Future<void> _hepsiniKaydet(
+    List<OkunanIlac> ilaclar,
+    SaatBilgisi saat,
+  ) async {
+    _sonOkunanlar.clear();
+    if (ilaclar.length == 1) {
+      await _hatirlatmaKaydet(ilaclar.single, saat);
+      return;
+    }
+    final uyari = await _bildirimIzinleriniAl();
+    final yeniler = <String>[];
+    final varolanlar = <String>[];
+    for (final ilac in ilaclar) {
+      final sonuc = _ajanda.ekle(
+        saat: saat.saat,
+        dakika: saat.dakika,
+        gtin: ilac.gtin,
+        ilacAdi: ilac.ad,
+        sonKullanma: ilac.skt,
+      );
+      (sonuc.yeni ? yeniler : varolanlar).add(ilacinOkunurAdi(ilac));
+      try {
+        await _servis.kur(sonuc.hatirlatma);
+      } catch (e) {
+        debugPrint('Bildirim kurulamadı: $e');
+      }
+    }
+    await _depo.kaydet(_ajanda);
+    if (mounted) setState(() {});
+    _titret(TitresimDeseni.basari);
+    final saatYazisi = ekliSaatMetni(saat.saat, saat.dakika);
+    final kurulan = yeniler.isEmpty
+        ? ''
+        : '${yeniler.length} hatırlatma kuruldu. Her gün $saatYazisi: '
+              '${listeYaz(yeniler)}.';
+    final vardi = varolanlar.isEmpty
+        ? ''
+        : '${listeYaz(varolanlar)} için $saatYazisi zaten bir hatırlatma '
+              'vardı.';
+    await _konus(
+      '${[kurulan, vardi].where((c) => c.isNotEmpty).join(' ')}'
+      '$uyari',
+    );
   }
 
   /// Not ekranındaki "Notu sesle söyle" tuşu: mikrofon yalnızca bu tuşa
@@ -1688,8 +1891,12 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// Ekran yeterince büyükse ve yazı çok büyütülmemişse tuşlar kaydırılmayan
   /// sabit bir alanda durur. Sığmazsa durum kutusu ile tuşlar aynı sırayla
   /// birlikte kaydırılır; "Sesli komut ver" yine en sondadır.
-  bool _tuslarSigarMi(BuildContext context, BoxConstraints alan) =>
-      alan.maxHeight >= 600 && MediaQuery.textScalerOf(context).scale(10) <= 13;
+  bool _tuslarSigarMi(BuildContext context, BoxConstraints alan) {
+    final olcek = MediaQuery.textScalerOf(context).scale(10) / 10;
+    // Büyütülmüş yazıda tuşlar da büyür; sabit alan için daha uzun ekran
+    // gerekir.
+    return olcek <= 1.3 && alan.maxHeight >= (olcek > 1.05 ? 700 : 600);
+  }
 
   /// Ana ekran: en fazla dört büyük tuş, her biri hep aynı yerde.
   ///  * Sol üst köşe: Menü (Hatırlatmalarım, Bugün aldım mı, Fener, Ayarlar)
@@ -1709,7 +1916,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
           simge: Icons.menu,
           onPressed: _tus('menü', _menuyuAc),
         ),
-        title: const Text('İlaç Asistanı'),
+        bottom: const EkranBasligi('İlaç Asistanı'),
         actions: [
           YardimDugmesi(
             ekran: YardimEkrani.anaEkran,
@@ -1818,6 +2025,15 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// Sol tuş duruma göre değişir ama yeri değişmez: silmeden hemen sonra
   /// "Geri al", hatırlatma gelmişse "Ertele", yoksa "Hatırlatma kur".
   Widget _solTus() {
+    if (_eklemeBekleniyor && _taslak != null) {
+      return BuyukDugme(
+        yazi: 'Hatırlatmaya dön',
+        ipucu: 'İlaç eklemeden Hatırlatma kur ekranına döner',
+        simge: Icons.playlist_add_check,
+        kompakt: true,
+        onPressed: _tus('hatırlatmaya dön', _hatirlatmayaDon),
+      );
+    }
     final geriAl = _geriAlinabilir.value;
     if (geriAl != null) {
       return BuyukDugme(
