@@ -321,7 +321,12 @@ void main() {
         'Yardım',
       ]);
       expect(rehberAdimMetni(0), startsWith('Adım 1, toplam 5. İlaç okutma.'));
-      expect(rehberAdimMetni(0), endsWith('Atla tuşuna basın.'));
+      // "Atla" tuşu kaldırıldı; rehber de her ekran gibi sol üstteki Geri
+      // ile kapanır.
+      expect(
+        rehberAdimMetni(0),
+        endsWith('Rehberi kapatmak için sol üstteki Geri tuşuna basın.'),
+      );
       expect(rehberAdimMetni(4), endsWith('Bitir tuşuna basın.'));
       expect(
         rehberAdimMetni(0, dokunarakDinle: true),

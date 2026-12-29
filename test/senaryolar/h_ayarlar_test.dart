@@ -46,6 +46,9 @@ void main() {
   ) async {
     var telefon = SahteTelefon();
     await uygulamayiAc(tester, telefon);
+    // Bu ayarlar Menü > Ayarlar > Ses ve dokunma ekranındadır.
+    await menudenSec(tester, telefon, 'Ayarlar');
+    await bas(tester, telefon, 'Ses ve dokunma');
     expect(await durumu(tester, 'Bip sesiyle yönlendirme'), 'Şu an: Açık');
     expect(
       await durumu(tester, 'Ekrana iki kez dokununca dinle'),
@@ -64,6 +67,8 @@ void main() {
     // Uygulama kapatılıp yeniden açılır.
     telefon = SahteTelefon();
     await uygulamayiAc(tester, telefon);
+    await menudenSec(tester, telefon, 'Ayarlar');
+    await bas(tester, telefon, 'Ses ve dokunma');
     expect(await durumu(tester, 'Bip sesiyle yönlendirme'), 'Şu an: Kapalı');
     expect(
       await durumu(tester, 'Ekrana iki kez dokununca dinle'),

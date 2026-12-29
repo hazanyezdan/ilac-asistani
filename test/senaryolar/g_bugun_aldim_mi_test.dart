@@ -20,10 +20,11 @@ void main() {
     final telefon = SahteTelefon(acilisBildirimi: yuk(id!));
     telefon.dokum.olay('hatırlatma saati geldi, bildirime dokunuldu');
     await uygulamayiAc(tester, telefon);
-    await bas(tester, telefon, 'Bugün ilacımı aldım mı?');
+    await menudenSec(tester, telefon, 'Bugün ilacımı aldım mı?');
     expect(telefon.dokum.soylenenler.last, contains('aldım kaydı yok'));
+    await anaEkranaDon(tester, telefon);
     await bas(tester, telefon, 'Aldım', saniye: 3);
-    await bas(tester, telefon, 'Bugün ilacımı aldım mı?');
+    await menudenSec(tester, telefon, 'Bugün ilacımı aldım mı?');
     final cevap = telefon.dokum.soylenenler.last;
     expect(cevap, startsWith('Bugünkü kayıtlarınız.'));
     expect(cevap, contains('Coraspin 100 miligram: aldınız, saat'));
@@ -47,6 +48,26 @@ void main() {
       contains('hatırlatma dışında 1 aldım kaydı var'),
     );
     telefon.dokum.kaydet('g2', 'g2. Sesle "aldım" ve "bugün aldım mı"');
+    await uygulamayiKapat(tester);
+  }, variant: android);
+
+  testWidgets('g3: uzun listede önce sayılar, ikinci basışta ayrıntı', (
+    tester,
+  ) async {
+    final telefon = SahteTelefon();
+    await tester.runAsync(() async {
+      await hatirlatmaEkle(saat: 0, dakika: 0);
+      await hatirlatmaEkle(saat: 23, dakika: 58, gtin: majezikGtin);
+      await hatirlatmaEkle(saat: 23, dakika: 59, gtin: '08699999999999');
+    });
+    await uygulamayiAc(tester, telefon);
+    await menudenSec(tester, telefon, 'Bugün ilacımı aldım mı?');
+    final ozet = telefon.dokum.soylenenler.last;
+    expect(ozet, startsWith('Bugün 3 hatırlatmanız var. Aldınız: 0.'));
+    expect(ozet, endsWith('Hepsini duymak için bu tuşa bir kez daha basın.'));
+    await bas(tester, telefon, 'Bugün ilacımı aldım mı?', saniye: 3);
+    expect(telefon.dokum.soylenenler.last, startsWith('Bugünkü kayıtlarınız.'));
+    telefon.dokum.kaydet('g3', 'g3. Uzun listede önce özet');
     await uygulamayiKapat(tester);
   }, variant: android);
 }

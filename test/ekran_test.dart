@@ -45,20 +45,40 @@ Future<void> uygulamayiKapat(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
+/// Ekrandaki listenin kaydırıcısı (yoksa son kaydırılabilir alan).
+Finder listeKaydirici() {
+  final liste = find.descendant(
+    of: find.byType(ListView),
+    matching: find.byType(Scrollable),
+  );
+  return liste.evaluate().isNotEmpty
+      ? liste.first
+      : find.byType(Scrollable).last;
+}
+
 /// Görünür olana kadar kaydırıp düğmeye basar.
 Future<void> bas(WidgetTester tester, String yazi) async {
   final bulucu = find.text(yazi);
   if (bulucu.evaluate().isEmpty) {
     // Liste tembel kurulur; ekranın dışındaki düğmeye kaydırarak ulaşılır.
-    await tester.scrollUntilVisible(
-      bulucu,
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.scrollUntilVisible(bulucu, 200, scrollable: listeKaydirici());
   }
   await tester.ensureVisible(bulucu);
   await tester.pump();
   await tester.tap(bulucu);
+  await bekle(tester);
+}
+
+/// Sol üst köşedeki Menü'yü açıp içindeki tuşa basar.
+Future<void> menudenAc(WidgetTester tester, String yazi) async {
+  await bas(tester, 'Menü');
+  await bas(tester, yazi);
+}
+
+/// Menü > Hatırlatmalarım > [saat]'teki hatırlatmanın ekranını açar.
+Future<void> hatirlatmayiAc(WidgetTester tester, String saat) async {
+  await menudenAc(tester, 'Hatırlatmalarım');
+  await tester.tap(find.textContaining(saat).first);
   await bekle(tester);
 }
 
@@ -89,11 +109,7 @@ void main() {
     ) async {
       await tester.runAsync(hatirlatmaKaydet);
       await uygulamayiAc(tester, platform);
-      await tester.scrollUntilVisible(
-        find.textContaining('Coraspin 100 miligram'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
+      await menudenAc(tester, 'Hatırlatmalarım');
       expect(find.textContaining('Coraspin 100 miligram'), findsOneWidget);
       expect(find.textContaining('ENTERIK'), findsNothing);
       await uygulamayiKapat(tester);
@@ -110,10 +126,9 @@ void main() {
       );
       final durumAlani = tester.getRect(durum);
       expect(durumAlani.top, greaterThan(kamera.bottom));
-      // Alttaki liste kaydırılınca da durum yazısı yerinde kalır.
-      await tester.drag(find.byType(ListView), const Offset(0, -400));
-      await tester.pump();
-      expect(tester.getRect(durum), durumAlani);
+      // Tuşlar durum yazısının altında; hiçbiri onu örtmez.
+      final aldim = tester.getRect(find.text('Aldım'));
+      expect(aldim.top, greaterThanOrEqualTo(durumAlani.bottom));
       await uygulamayiKapat(tester);
     }, variant: android);
 
@@ -127,9 +142,12 @@ void main() {
           closeTo(10 * olcek, .01),
         );
         expect(tester.takeException(), isNull);
-        // Listenin sonuna kadar kaydırınca da taşma olmaz.
-        await tester.drag(find.byType(ListView), const Offset(0, -3000));
-        await tester.pump();
+        // Yazı çok büyükse tuşlar kaydırılır; sonuna kadar kaydırınca da
+        // taşma olmaz.
+        if (find.byType(ListView).evaluate().isNotEmpty) {
+          await tester.drag(find.byType(ListView), const Offset(0, -3000));
+          await tester.pump();
+        }
         expect(tester.takeException(), isNull);
         await uygulamayiKapat(tester);
       }, variant: android);
@@ -153,7 +171,7 @@ void main() {
       }, variant: android);
     }
 
-    testWidgets('sık kullanılan tuşlar üstte sabit, düğmeler en az 72 piksel', (
+    testWidgets('ana ekranda dört büyük tuş, hep aynı yerde, en az 72 piksel', (
       tester,
     ) async {
       await uygulamayiAc(tester, platform);
@@ -163,37 +181,127 @@ void main() {
           matching: find.byType(ElevatedButton),
         ),
       );
-      final serit = [
-        'Hatırlatma kur',
-        'Aldım',
-        'Tekrar söyle',
-      ].map(dugme).toList();
-      // Üçü de kaydırılan listenin dışında, durum yazısının hemen altında.
-      for (final y in ['Hatırlatma kur', 'Aldım', 'Tekrar söyle']) {
-        expect(
-          find.descendant(of: find.byType(ListView), matching: find.text(y)),
-          findsNothing,
-        );
-      }
-      expect(serit[1].top, serit[2].top);
-      expect(serit[1].top, greaterThan(serit[0].bottom));
-      await tester.drag(find.byType(ListView), const Offset(0, -400));
-      await tester.pump();
-      expect(dugme('Aldım'), serit[1]);
-      for (final e in find.byType(ElevatedButton).evaluate()) {
+      // "Kamerayı aç" kameranın yerinde durur; kamera açılınca kalkar.
+      final buyukler = find
+          .byType(ElevatedButton)
+          .evaluate()
+          .where(
+            (e) => find
+                .descendant(
+                  of: find.byWidget(e.widget),
+                  matching: find.text('Kamerayı aç'),
+                )
+                .evaluate()
+                .isEmpty,
+          )
+          .toList();
+      expect(buyukler, hasLength(4));
+      for (final e in buyukler) {
         expect(e.size!.height, greaterThanOrEqualTo(72));
       }
+      final kur = dugme('Hatırlatma kur');
+      final aldim = dugme('Aldım');
+      final tekrar = dugme('Tekrar söyle');
+      final sesli = dugme('Sesli komut ver');
+      // [Hatırlatma kur][Aldım] yan yana, altında Tekrar söyle, en altta
+      // Sesli komut ver.
+      expect(kur.top, aldim.top);
+      expect(kur.left, lessThan(aldim.left));
+      expect(tekrar.top, greaterThan(aldim.bottom));
+      expect(sesli.top, greaterThan(tekrar.bottom));
+      expect(sesli.bottom, greaterThan(760 - 120));
+      // Köşeler: Menü sol üstte, Yardım sağ üstte.
+      final menu = tester.getRect(find.text('Menü'));
+      final yardim = tester.getRect(find.text('Yardım'));
+      expect(menu.left, lessThan(60));
+      expect(menu.top, lessThan(80));
+      expect(yardim.right, greaterThan(300));
+      expect(yardim.top, lessThan(80));
+      await uygulamayiKapat(tester);
+    }, variant: android);
+
+    testWidgets('alt ekranlarda da Geri sol üstte, ana işlem en altta', (
+      tester,
+    ) async {
+      await tester.runAsync(hatirlatmaKaydet);
+      await uygulamayiAc(tester, platform);
+      tester
+          .state<TaramaEkraniState>(find.byType(TaramaEkrani))
+          .karekodOkundu(coraspinKarekodu);
+      await bekle(tester);
+      void kontrol(String? anaIslem) {
+        final geri = tester.getRect(find.text('Geri'));
+        expect(geri.left, lessThan(60));
+        expect(geri.top, lessThan(80));
+        final yardim = tester.getRect(find.text('Yardım'));
+        expect(yardim.right, greaterThan(300));
+        expect(yardim.top, lessThan(80));
+        final buyukler = find.byType(ElevatedButton).evaluate().toList();
+        expect(buyukler.length, lessThanOrEqualTo(4));
+        if (anaIslem != null) {
+          final alt = tester.getRect(
+            find.ancestor(
+              of: find.text(anaIslem),
+              matching: find.byType(ElevatedButton),
+            ),
+          );
+          for (final e in buyukler) {
+            final r = tester.getRect(find.byWidget(e.widget));
+            expect(alt.top, greaterThanOrEqualTo(r.top));
+          }
+          expect(alt.bottom, greaterThan(760 - 120));
+        }
+      }
+
+      await bas(tester, 'Hatırlatma kur');
+      kontrol('Kaydet');
+      await bas(tester, 'Geri');
+      await bas(tester, 'Menü');
+      kontrol(null);
+      await bas(tester, 'Hatırlatmalarım');
+      kontrol('Hepsini oku');
+      await tester.tap(find.textContaining('09:00').first);
+      await bekle(tester);
+      kontrol('Not ekle');
+      await bas(tester, 'Not ekle');
+      kontrol('Kaydet');
+      await bas(tester, 'Geri');
+      await bas(tester, 'Geri');
+      await bas(tester, 'Geri');
+      await bas(tester, 'Ayarlar');
+      kontrol(null);
+      await bas(tester, 'Ses ve dokunma');
+      kontrol(null);
       await uygulamayiKapat(tester);
     }, variant: android);
 
     testWidgets(
-      'yazı çok büyükse sık kullanılan tuşlar listenin başına geçer',
+      'yazı çok büyükse tuşlar aynı sırayla kaydırılır, Sesli komut ver en sonda',
       (tester) async {
         await uygulamayiAc(tester, platform, yaziOlcegi: 2);
         final liste = find.byType(ListView);
+        await tester.scrollUntilVisible(
+          find.text('Hatırlatma kur'),
+          200,
+          scrollable: listeKaydirici(),
+        );
         expect(
           find.descendant(of: liste, matching: find.text('Hatırlatma kur')),
           findsOneWidget,
+        );
+        await tester.scrollUntilVisible(
+          find.text('Sesli komut ver'),
+          200,
+          scrollable: listeKaydirici(),
+        );
+        expect(
+          tester.getRect(find.text('Sesli komut ver')).top,
+          greaterThan(tester.getRect(find.text('Tekrar söyle')).bottom),
+        );
+        // Başlık köşe tuşlarının arasında görünür kalır.
+        expect(
+          tester.getSize(find.text('İlaç Asistanı')).width,
+          greaterThan(0),
         );
         await uygulamayiKapat(tester);
       },
@@ -263,12 +371,16 @@ void main() {
       await tester.tap(durum);
       await bekle(tester);
       expect(platform.dinlemeSayisi, 0);
-      await tester.scrollUntilVisible(
-        find.text('Ekrana iki kez dokununca dinle'),
-        200,
-        scrollable: find.byType(Scrollable).last,
+      await menudenAc(tester, 'Ayarlar');
+      await bas(tester, 'Ses ve dokunma');
+      final ayar = find.ancestor(
+        of: find.text('Ekrana iki kez dokununca dinle'),
+        matching: find.byType(MergeSemantics),
       );
-      expect(find.text('Şu an: Kapalı'), findsWidgets);
+      expect(
+        find.descendant(of: ayar, matching: find.text('Şu an: Kapalı')),
+        findsOneWidget,
+      );
       await uygulamayiKapat(tester);
     }, variant: android);
 
@@ -326,16 +438,19 @@ void main() {
       await bas(tester, 'Hatırlatma kur');
       expect(find.text('09:00'), findsOneWidget);
 
-      await bas(tester, 'Akşam 20:00');
+      // Hazır saat sırayla öğle ve akşam saatini seçer.
+      await bas(tester, 'Hazır saat');
+      expect(find.text('12:00'), findsOneWidget);
+      await bas(tester, 'Hazır saat');
       expect(find.text('20:00'), findsOneWidget);
       expect(platform.soylenenler.last, 'Akşam 20:00');
 
-      await bas(tester, 'Saat +');
-      await bas(tester, 'Dakika +');
-      expect(find.text('21:05'), findsOneWidget);
-      expect(platform.soylenenler.last, 'Akşam 21:05');
-      await bas(tester, 'Saat –');
-      await bas(tester, 'Dakika –');
+      await bas(tester, 'Daha geç');
+      await bas(tester, 'Daha geç');
+      expect(find.text('20:30'), findsOneWidget);
+      expect(platform.soylenenler.last, 'Akşam 20:30');
+      await bas(tester, 'Daha erken');
+      await bas(tester, 'Daha erken');
       expect(find.text('20:00'), findsOneWidget);
 
       await bas(tester, 'Kaydet');
@@ -349,14 +464,14 @@ void main() {
       await uygulamayiKapat(tester);
     }, variant: android);
 
-    testWidgets('"Vazgeç" hatırlatma kurmaz', (tester) async {
+    testWidgets('"Geri" hatırlatma kurmaz', (tester) async {
       await uygulamayiAc(tester, platform);
       tester
           .state<TaramaEkraniState>(find.byType(TaramaEkrani))
           .karekodOkundu(coraspinKarekodu);
       await bekle(tester);
       await bas(tester, 'Hatırlatma kur');
-      await bas(tester, 'Vazgeç');
+      await bas(tester, 'Geri');
       await bekle(tester);
       expect(platform.soylenenler.last, 'Hatırlatma kurulmadı.');
       final ajanda = await tester.runAsync(() => AjandaDeposu().yukle());
@@ -367,7 +482,8 @@ void main() {
     testWidgets('"Hatırlatmalarım" ajandayı okur', (tester) async {
       await tester.runAsync(hatirlatmaKaydet);
       await uygulamayiAc(tester, platform);
-      await bas(tester, 'Hatırlatmalarım');
+      await menudenAc(tester, 'Hatırlatmalarım');
+      expect(platform.soylenenler.last, startsWith('Hatırlatmalarım ekranı.'));
       expect(platform.soylenenler.last, contains('Coraspin 100 miligram'));
       expect(platform.dinlemeSayisi, 0);
       await uygulamayiKapat(tester);
@@ -384,7 +500,7 @@ void main() {
         () => AjandaDeposu().alimKayitlari(),
       );
       expect(kayitlar, hasLength(1));
-      await bas(tester, 'Bugün ilacımı aldım mı?');
+      await menudenAc(tester, 'Bugün ilacımı aldım mı?');
       expect(platform.soylenenler.last, isNot(startsWith('Kaydedildi.')));
       expect(platform.dinlemeSayisi, 0);
       await uygulamayiKapat(tester);
@@ -420,8 +536,9 @@ void main() {
       final durum = tester.state<TaramaEkraniState>(find.byType(TaramaEkrani));
       await bas(tester, 'Sesli komut ver');
       expect(platform.dinlemeSayisi, 1);
-      // Dinleme sürerken "Sil"e basılır: sesli akış biter, ama silme
-      // penceresi açık kalır. İki iş üst üste biner.
+      // Dinleme sürerken Menü > Hatırlatmalarım > satır > "Sil"e basılır:
+      // sesli akış biter, ama silme penceresi açık kalır.
+      await hatirlatmayiAc(tester, '09:00');
       await bas(tester, 'Sil');
       expect(find.text('Hayır'), findsOneWidget);
       for (var i = 0; i < 20; i++) {
@@ -430,22 +547,35 @@ void main() {
       await tester.tap(find.text('Hayır'));
       await bekle(tester, adim: 30);
       expect(platform.soylenenler.last, 'Tamam, silmedim.');
+      for (var i = 0; i < 3; i++) {
+        await bas(tester, 'Geri');
+      }
+      expect(find.text('Sesli komut ver'), findsOneWidget);
       // Kamera yeni kodları okumaya devam edebilmeli.
       expect(durum.mesgulMu, isFalse);
       await uygulamayiKapat(tester);
     }, variant: android);
 
-    testWidgets('liste satırındaki "Sil" ekranda Evet/Hayır sorar', (
+    testWidgets('"Sil" ekranda Evet/Hayır sorar, sonra "Geri al" sunar', (
       tester,
     ) async {
       await tester.runAsync(hatirlatmaKaydet);
       await uygulamayiAc(tester, platform);
+      await hatirlatmayiAc(tester, '09:00');
       await bas(tester, 'Sil');
       expect(find.text('Evet'), findsOneWidget);
       expect(platform.dinlemeSayisi, 0);
       await tester.tap(find.text('Evet'));
       await bekle(tester, adim: 30);
-      expect(platform.soylenenler.last, 'Hatırlatma silindi.');
+      expect(platform.soylenenler.last, startsWith('Hatırlatma silindi.'));
+      expect(platform.soylenenler.last, contains('Geri al tuşuna basın'));
+      expect(find.text('Geri al'), findsOneWidget);
+      await bas(tester, 'Geri al');
+      await bekle(tester, adim: 30);
+      expect(platform.soylenenler.last, startsWith('Geri alındı.'));
+      expect(find.textContaining('Coraspin 100 miligram'), findsOneWidget);
+      final ajanda = await tester.runAsync(() => AjandaDeposu().yukle());
+      expect(ajanda!.adet, 1);
       await uygulamayiKapat(tester);
     }, variant: android);
   });

@@ -69,6 +69,7 @@ class AyarDeposu {
   static const titresimAnahtari = 'titresim_acik';
   static const dokunarakDinleAnahtari = 'dokunarak_dinle';
   static const rehberAnahtari = 'rehber_goruldu';
+  static const tekrarHatirlatmaAnahtari = 'tekrar_hatirlat';
 
   Future<SharedPreferences> get _p => SharedPreferences.getInstance();
 
@@ -119,6 +120,11 @@ class AyarDeposu {
   Future<bool> dokunarakDinleAcikMi() async =>
       (await _p).getBool(dokunarakDinleAnahtari) ?? true;
 
+  /// "Aldım" denmezse 10 dakika sonra bir kez daha hatırlatılsın mı?
+  /// Arka plandaki bildirim kodu da buradan okur. Varsayılan: açık.
+  Future<bool> tekrarHatirlatmaAcikMi() async =>
+      (await _p).getBool(tekrarHatirlatmaAnahtari) ?? true;
+
   Future<bool> rehberGorulduMu() async =>
       (await _p).getBool(rehberAnahtari) ?? false;
 
@@ -152,6 +158,7 @@ class AyarlarModeli extends ChangeNotifier {
   bool titresimAcik = true;
   bool dokunarakDinle = true;
   bool rehberGoruldu = false;
+  bool tekrarHatirlatma = true;
 
   bool _yuklendi = false;
   bool get yuklendi => _yuklendi;
@@ -166,6 +173,7 @@ class AyarlarModeli extends ChangeNotifier {
     titresimAcik = await depo.titresimAcikMi();
     dokunarakDinle = await depo.dokunarakDinleAcikMi();
     rehberGoruldu = await depo.rehberGorulduMu();
+    tekrarHatirlatma = await depo.tekrarHatirlatmaAcikMi();
     _yuklendi = true;
     notifyListeners();
   }();
@@ -203,6 +211,12 @@ class AyarlarModeli extends ChangeNotifier {
     AyarDeposu.dokunarakDinleAnahtari,
     acik,
     () => dokunarakDinle = acik,
+  );
+
+  Future<void> tekrarHatirlatmaAyarla(bool acik) => _degistir(
+    AyarDeposu.tekrarHatirlatmaAnahtari,
+    acik,
+    () => tekrarHatirlatma = acik,
   );
 
   Future<void> rehberGorulduAyarla(bool goruldu) => _degistir(

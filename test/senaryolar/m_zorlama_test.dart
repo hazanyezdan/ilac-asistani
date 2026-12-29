@@ -140,10 +140,13 @@ void main() {
     telefon.koduGoster(karekod(coraspinGtin, uzakTarih));
     await tester.pump(const Duration(milliseconds: 300));
     final kesilen = telefon.kesilenKonusma;
-    await hemenBas(tester, telefon, 'Hatırlatmalarım');
+    await hemenBas(tester, telefon, 'Tekrar söyle');
     expect(telefon.kesilenKonusma, kesilen + 1, reason: 'konuşma kesilmedi');
     await bekle(tester, saniye: 3);
-    expect(telefon.dokum.soylenenler.last, startsWith('1 hatırlatmanız var.'));
+    expect(
+      telefon.dokum.soylenenler.last,
+      startsWith('Coraspin 100 miligram.'),
+    );
     await uygulamaCalisiyor(tester, telefon);
     telefon.dokum.kaydet('m3', 'm3. Konuşurken tuşa basma');
     await uygulamayiKapat(tester);
@@ -289,12 +292,13 @@ void main() {
     await bas(tester, telefon, 'Aldım', saniye: 3);
 
     // Ayarlar ekranı açıkken bildirim: ekran kapanınca okunur.
-    await bas(tester, telefon, 'Ayarlar', saniye: 3);
+    await menudenSec(tester, telefon, 'Ayarlar', saniye: 3);
     telefon.dokum.olay('Ayarlar açıkken bildirime dokunuldu');
     await telefon.bildirimeDokun(yuk(id));
     await bekle(tester, saniye: 3);
-    expect(find.text('Konuşma hızı'), findsWidgets);
-    await bas(tester, telefon, 'Geri dön', saniye: 6);
+    expect(find.text('Ses ve dokunma'), findsWidgets);
+    await anaEkranaDon(tester, telefon);
+    await bekle(tester, saniye: 6);
     expect(tester.takeException(), isNull);
     expect(telefon.dokum.soylenenler.last, startsWith('Saat '));
     await uygulamaCalisiyor(tester, telefon, coraspin: true);
@@ -314,11 +318,15 @@ void main() {
       'Kamerayı aç',
       'Hatırlatma kur',
       'Aldım',
-      'Bugün ilacımı aldım mı?',
-      'Hatırlatmalarım',
+      'Tekrar söyle',
     ]) {
       await bas(tester, telefon, tus, saniye: 6);
       expect(tester.takeException(), isNull, reason: tus);
+    }
+    for (final tus in ['Bugün ilacımı aldım mı?', 'Hatırlatmalarım']) {
+      await menudenSec(tester, telefon, tus, saniye: 6);
+      expect(tester.takeException(), isNull, reason: tus);
+      await anaEkranaDon(tester, telefon);
     }
     expect(telefon.dinlemeSayisi, 0);
     expect(

@@ -20,16 +20,55 @@ enum KomutTuru {
   sus,
   bipAc,
   bipKapat,
+  geriAl,
+  ayrintiOku,
+  notEkle,
+  ayar,
+  ayarlariAc,
+  menuAc,
+  rehber,
   bilinmiyor,
 }
 
+/// Sesle değiştirilebilen ayarlar.
+enum SesliAyar {
+  konusmaHizi,
+  yaziBoyutu,
+  renkTemasi,
+  ertelemeSuresi,
+  tekrarHatirlatma,
+  titresim,
+  dokunarakDinle,
+  ikiKezDokunma,
+}
+
 class Komut {
-  const Komut(this.tur, {this.saat});
+  const Komut(
+    this.tur, {
+    this.saat,
+    this.ayar,
+    this.acik,
+    this.secenek,
+    this.ayrinti = false,
+  });
 
   final KomutTuru tur;
 
   /// Cümlede bir saat geçiyorsa (ör. "dokuzdaki hatırlatmayı sil").
   final SaatBilgisi? saat;
+
+  /// [KomutTuru.ayar] için hangi ayar.
+  final SesliAyar? ayar;
+
+  /// Aç/kapat ayarlarında istenen durum.
+  final bool? acik;
+
+  /// Seçenekli ayarlarda istenen seçenek ("yavaş", "çok büyük", "15");
+  /// `null` ise sonraki seçeneğe geçilir.
+  final String? secenek;
+
+  /// "Bugün ilacımı aldım mı, ayrıntılı" gibi: kısa özet yerine hepsi.
+  final bool ayrinti;
 }
 
 enum Yanit { evet, hayir, belirsiz }
@@ -115,6 +154,84 @@ bool alimSorusuMu(List<String> k) {
   return _baslayan(k, ['geçmiş']) && _baslayan(k, ['ilaç', 'alım', 'alim']);
 }
 
+bool? _acKapa(List<String> k) {
+  if (_baslayan(k, ['kapa', 'kapat', 'istemiyorum', 'durdur', 'sustur'])) {
+    return false;
+  }
+  if (_baslayan(k, ['aç', 'ac', 'istiyorum', 'başlat'])) return true;
+  return null;
+}
+
+/// Ayar komutları ("titreşimi kapat", "daha yavaş konuş", "yazıları
+/// büyüt", "erteleme süresini 15 dakika yap", "tekrar hatırlatmayı kapat").
+Komut? _ayarKomutu(List<String> k) {
+  final acik = _acKapa(k);
+  Komut ayar(SesliAyar a, {bool? acik, String? secenek}) =>
+      Komut(KomutTuru.ayar, ayar: a, acik: acik, secenek: secenek);
+
+  if (_baslayan(k, ['titreş'])) {
+    return ayar(SesliAyar.titresim, acik: acik ?? true);
+  }
+  if (_baslayan(k, ['dokunarak'])) {
+    return ayar(SesliAyar.dokunarakDinle, acik: acik ?? true);
+  }
+  if ((k.contains('iki') && _baslayan(k, ['kez', 'kere'])) ||
+      _baslayan(k, ['çift'])) {
+    if (_baslayan(k, ['dokun'])) {
+      return ayar(SesliAyar.ikiKezDokunma, acik: acik ?? true);
+    }
+  }
+  if (_baslayan(k, ['tekrar']) && _baslayan(k, ['hatırlat']) && acik != null) {
+    return ayar(SesliAyar.tekrarHatirlatma, acik: acik);
+  }
+  if (_baslayan(k, ['erteleme']) && _baslayan(k, ['süre', 'sure', 'dakika'])) {
+    final metin = k.join(' ');
+    final secenek = metin.contains('15') || metin.contains('on beş')
+        ? '15'
+        : metin.contains('10') || RegExp(r'\bon\b').hasMatch(metin)
+        ? '10'
+        : metin.contains('5') || metin.contains('beş')
+        ? '5'
+        : null;
+    return ayar(SesliAyar.ertelemeSuresi, secenek: secenek);
+  }
+  final konusma = _baslayan(k, ['konuş', 'konus', 'hız', 'hiz', 'oku']);
+  if (konusma && _baslayan(k, ['yavaş', 'yavas'])) {
+    return ayar(SesliAyar.konusmaHizi, secenek: 'yavaş');
+  }
+  if (konusma && _baslayan(k, ['hızlı', 'hizli', 'çabuk'])) {
+    return ayar(SesliAyar.konusmaHizi, secenek: 'hızlı');
+  }
+  if (konusma && _baslayan(k, ['normal'])) {
+    return ayar(SesliAyar.konusmaHizi, secenek: 'normal');
+  }
+  if (_baslayan(k, ['konuşma', 'konusma']) && _baslayan(k, ['hız', 'hiz'])) {
+    return ayar(SesliAyar.konusmaHizi);
+  }
+  if (_baslayan(k, ['yazı', 'yazi', 'harf'])) {
+    if (_baslayan(k, ['küçült', 'küçük', 'kucult'])) {
+      return ayar(SesliAyar.yaziBoyutu, secenek: 'büyük');
+    }
+    if (_baslayan(k, ['büyüt', 'buyut', 'çok', 'daha'])) {
+      return ayar(SesliAyar.yaziBoyutu, secenek: 'çok büyük');
+    }
+    if (_baslayan(k, ['boyut', 'değiştir'])) {
+      return ayar(SesliAyar.yaziBoyutu);
+    }
+  }
+  if (_baslayan(k, ['renk', 'tema'])) {
+    return ayar(
+      SesliAyar.renkTemasi,
+      secenek: _baslayan(k, ['sarı', 'sari'])
+          ? 'sarı'
+          : _baslayan(k, ['beyaz'])
+          ? 'beyaz'
+          : null,
+    );
+  }
+  return null;
+}
+
 /// Cümleyi bir komuta çevirir.
 Komut komutuTani(String cumle) {
   final k = kelimeler(cumle);
@@ -122,11 +239,29 @@ Komut komutuTani(String cumle) {
   final saat = saatiAyikla(cumle);
   final hatirlatmaGeciyor = _baslayan(k, ['hatırlat', 'alarm', 'ajanda']);
 
+  // "Silmeyi geri al" "sil" komutundan önce denenir.
+  if (k.contains('geri') && _baslayan(k, ['al'])) {
+    return const Komut(KomutTuru.geriAl);
+  }
+  final ayrinti =
+      _baslayan(k, ['ayrıntı', 'ayrinti', 'detay']) ||
+      (k.contains('hepsini') && _baslayan(k, ['oku', 'söyle', 'say'])) ||
+      k.join(' ').contains('tek tek');
+  final ayarKomutu = _ayarKomutu(k);
+  if (ayarKomutu != null) return ayarKomutu;
+
+  // "Notu sil", "not ekle": not ekranı açılır (silme orada onaylanır).
+  if (k.any((w) => w == 'not' || w.startsWith('notu') || w == 'nota')) {
+    return Komut(KomutTuru.notEkle, saat: saat);
+  }
   if (_baslayan(k, ['sil']) || (k.contains('iptal') && hatirlatmaGeciyor)) {
     return Komut(KomutTuru.hatirlatmaSil, saat: saat);
   }
   // "Bugün ilacımı aldım mı?" soru olduğu için "aldım" kaydından önce denenir.
-  if (alimSorusuMu(k)) return const Komut(KomutTuru.alimSorgula);
+  if (alimSorusuMu(k)) {
+    return Komut(KomutTuru.alimSorgula, ayrinti: ayrinti);
+  }
+  if (ayrinti) return const Komut(KomutTuru.ayrintiOku);
   if (_baslayan(k, ['aldım', 'aldim', 'içtim', 'ictim'])) {
     return const Komut(KomutTuru.aldim);
   }
@@ -154,6 +289,9 @@ Komut komutuTani(String cumle) {
     return const Komut(KomutTuru.tekrar);
   }
   if (_baslayan(k, ['kamera'])) return const Komut(KomutTuru.kameraIzni);
+  if (_baslayan(k, ['ayar'])) return const Komut(KomutTuru.ayarlariAc);
+  if (_baslayan(k, ['menü', 'menu'])) return const Komut(KomutTuru.menuAc);
+  if (_baslayan(k, ['rehber'])) return const Komut(KomutTuru.rehber);
   if (_baslayan(k, ['yardım', 'komut', 'yapabil'])) {
     return const Komut(KomutTuru.yardim);
   }

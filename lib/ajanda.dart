@@ -203,6 +203,29 @@ class Ajanda {
     return (hatirlatma: h, yeni: true);
   }
 
+  /// Silinen hatırlatmayı geri koyar ("Geri al"). Numarası bu arada başka
+  /// bir hatırlatmaya verildiyse yeni numara alır. Eklenen hatırlatmayı döner.
+  Hatirlatma geriEkle(Hatirlatma h) {
+    if (bul(h.id) == null) {
+      _liste.add(h);
+      return h;
+    }
+    final enBuyuk = _liste.fold<int>(0, (m, e) => e.id > m ? e.id : m);
+    final yeni = Hatirlatma(
+      id: enBuyuk + 1,
+      saat: h.saat,
+      dakika: h.dakika,
+      gtin: h.gtin,
+      ilacAdi: h.ilacAdi,
+      sonKullanma: h.sonKullanma,
+      not: h.not,
+      sonAlim: h.sonAlim,
+      sonErteleme: h.sonErteleme,
+    );
+    _liste.add(yeni);
+    return yeni;
+  }
+
   /// Hatırlatmayı siler; silineni döner (yoksa `null`).
   Hatirlatma? sil(int id) {
     final h = bul(id);
@@ -390,6 +413,33 @@ class Ajanda {
     return 'Dikkat, bu hatırlatılan ilaç değil. Şu an hatırlatılan: $liste.';
   }
 
+  /// Bu kadar ya da daha çok hatırlatma varsa önce yalnızca özet söylenir;
+  /// ayrıntı istenirse okunur.
+  static const int uzunListe = 3;
+
+  bool get uzunMu => _liste.length >= uzunListe;
+
+  /// Saati bugün gelmiş ya da geçmiş ama bugün "Aldım" denmemiş hatırlatmalar.
+  List<Hatirlatma> bugunBekleyenler(DateTime simdi) {
+    final dakika = simdi.hour * 60 + simdi.minute;
+    return [
+      for (final h in sirali)
+        if (dakika >= h.saat * 60 + h.dakika && !bugunAlindiMi(h, simdi)) h,
+    ];
+  }
+
+  /// Uzun listenin özeti: "3 hatırlatmanız var, 1'i bekliyor." Kısa listede
+  /// (ya da boşken) ayrıntılı metnin kendisi döner. Son kullanma uyarısı
+  /// varsa özette de söylenir; ayrıntısı listede okunur.
+  String ozetMetni(DateTime simdi, {DateTime? bugun}) {
+    if (!uzunMu) return okunacakMetin(bugun: bugun);
+    final b = bugunBekleyenler(simdi).length;
+    final skt = sirali.where((h) => h.sktCumlesi(bugun: bugun) != null).length;
+    return '${_liste.length} hatırlatmanız var, '
+        '${b == 0 ? 'şu an bekleyen yok' : '${iyelikliSayi(b)} bekliyor'}.'
+        '${skt == 0 ? '' : ' $skt ilacın son kullanma tarihi için uyarı var.'}';
+  }
+
   /// Ajandanın sesli okunacak metni. Son kullanma tarihi yaklaşan ya da
   /// geçen kutular için sonda uyarı eklenir.
   String okunacakMetin({DateTime? bugun}) {
@@ -412,7 +462,13 @@ class Ajanda {
   /// söyler; ilacın alınıp alınmaması konusunda öneri vermez.
   ///
   /// [kayitlar], [AjandaDeposu.alimKayitlari] biçimindedir: "zaman|id".
-  String bugunkuAlimOzeti(List<String> kayitlar, DateTime simdi) {
+  ///
+  /// Uzun listede [ayrinti] `false` ise önce yalnızca sayılar söylenir.
+  String bugunkuAlimOzeti(
+    List<String> kayitlar,
+    DateTime simdi, {
+    bool ayrinti = true,
+  }) {
     bool bugunMu(DateTime t) =>
         t.year == simdi.year && t.month == simdi.month && t.day == simdi.day;
 
@@ -432,6 +488,20 @@ class Ajanda {
     }
 
     String saatte(DateTime t) => ekliSaatMetni(t.hour, t.minute);
+    if (!ayrinti && uzunMu) {
+      final dakika = simdi.hour * 60 + simdi.minute;
+      final alinan = sirali.where((h) => hatirlatmaya[h.id] != null).length;
+      final gelmeyen = sirali
+          .where(
+            (h) =>
+                hatirlatmaya[h.id] == null && dakika < h.saat * 60 + h.dakika,
+          )
+          .length;
+      final kayitsiz = _liste.length - alinan - gelmeyen;
+      return 'Bugün ${_liste.length} hatırlatmanız var. Aldınız: $alinan. '
+          'Aldım kaydı olmayan: $kayitsiz. Saati gelmeyen: $gelmeyen.'
+          '${digerleri.isEmpty ? '' : ' Hatırlatma dışında ${digerleri.length} aldım kaydı var.'}';
+    }
     final cumleler = <String>[];
     for (final h in sirali) {
       final bas =

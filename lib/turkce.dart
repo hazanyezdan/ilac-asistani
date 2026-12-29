@@ -53,6 +53,33 @@ String bulunmaEki(String kelime) {
   return '${sert ? 't' : 'd'}${kalin ? 'a' : 'e'}';
 }
 
+/// Sayıya ünlü uyumuyla iyelik eki ekler: 1 → "1'i", 2 → "2'si",
+/// 3 → "3'ü", 6 → "6'sı", 10 → "10'u" ("3 hatırlatmadan 1'i bekliyor").
+String iyelikliSayi(int sayi) {
+  final kelime = sayi >= 100
+      ? 'yüz'
+      : _sonKelime(sayi < 60 ? sayi : (sayi % 10 == 0 ? 0 : sayi % 10));
+  final duzKelime = sayi >= 60 && sayi < 100 && sayi % 10 == 0
+      ? const {60: 'altmış', 70: 'yetmiş', 80: 'seksen', 90: 'doksan'}[sayi]!
+      : kelime;
+  final sonUnlu = RegExp('[aıoueiöü]')
+      .allMatches(duzKelime)
+      .map((m) => m.group(0)!)
+      .last;
+  final unlu = const {
+    'a': 'ı',
+    'ı': 'ı',
+    'o': 'u',
+    'u': 'u',
+    'e': 'i',
+    'i': 'i',
+    'ö': 'ü',
+    'ü': 'ü',
+  }[sonUnlu]!;
+  final unluyleBiter = 'aıoueiöü'.contains(duzKelime[duzKelime.length - 1]);
+  return "$sayi'${unluyleBiter ? 's' : ''}$unlu";
+}
+
 /// "09:00" biçiminde saat yazar.
 String saatMetni(int saat, int dakika) =>
     '${saat.toString().padLeft(2, '0')}:${dakika.toString().padLeft(2, '0')}';

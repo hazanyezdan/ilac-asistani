@@ -49,8 +49,17 @@ void main() {
     await birKezDokun(tester, telefon, 'Hatırlatma kur');
     expect(telefon.dokum.soylenenler.last, 'Önce ilacın karekodunu okutun.');
 
+    await ikiKezDokun(tester, telefon, 'Menü');
+    expect(telefon.dokum.soylenenler.last, 'Menü.');
     await ikiKezDokun(tester, telefon, 'Hatırlatmalarım');
-    expect(telefon.dokum.soylenenler.last, startsWith('Kurulu hatırlatma'));
+    expect(
+      telefon.dokum.soylenenler.last,
+      startsWith('Hatırlatmalarım ekranı. Kurulu hatırlatma'),
+    );
+    await ikiKezDokun(tester, telefon, 'Geri');
+    expect(telefon.dokum.soylenenler.last, 'Menü.');
+    await ikiKezDokun(tester, telefon, 'Geri');
+    expect(telefon.dokum.soylenenler.last, 'Ana ekran.');
 
     await birKezDokun(tester, telefon, 'Yardım');
     expect(telefon.dokum.soylenenler.last, startsWith('Yardım.'));
@@ -111,11 +120,10 @@ void main() {
   ) async {
     final telefon = SahteTelefon();
     await uygulamayiAc(tester, telefon);
+    await ikiKezDokun(tester, telefon, 'Menü');
     await ikiKezDokun(tester, telefon, 'Ayarlar');
-    expect(
-      telefon.dokum.soylenenler.last,
-      'Ayarlar ekranı. Seçenekleri duymak için Yardım tuşuna basın.',
-    );
+    expect(telefon.dokum.soylenenler.last, 'Ayarlar ekranı.');
+    await ikiKezDokun(tester, telefon, 'Ses ve dokunma');
     await birKezDokun(tester, telefon, 'Dokunarak dinle');
     expect(
       telefon.dokum.soylenenler.last,
@@ -126,7 +134,7 @@ void main() {
       telefon.dokum.soylenenler.last,
       'Dokunarak dinle kapatıldı. Tuşlar tek dokunuşla çalışır.',
     );
-    await bas(tester, telefon, 'Geri dön');
+    await anaEkranaDon(tester, telefon);
     expect(telefon.dokum.soylenenler.last, 'Ana ekran.');
     await bas(tester, telefon, 'Hatırlatma kur');
     expect(telefon.dokum.soylenenler.last, 'Önce ilacın karekodunu okutun.');

@@ -641,6 +641,59 @@ Future<void> bas(
   await bekle(tester, saniye: saniye);
 }
 
+/// Sol üst köşedeki Menü'yü açıp içindeki tuşa basar.
+Future<void> menudenSec(
+  WidgetTester tester,
+  SahteTelefon telefon,
+  String yazi, {
+  int saniye = 2,
+}) async {
+  await bas(tester, telefon, 'Menü');
+  await bas(tester, telefon, yazi, saniye: saniye);
+}
+
+/// Menü > Hatırlatmalarım'ı açıp [satir] geçen hatırlatmaya (ör. "09:00")
+/// basar; o hatırlatmanın ekranı açılır.
+Future<void> hatirlatmayiAc(
+  WidgetTester tester,
+  SahteTelefon telefon,
+  String satir,
+) async {
+  await menudenSec(tester, telefon, 'Hatırlatmalarım');
+  final bulucu = find.textContaining(satir);
+  if (bulucu.evaluate().isEmpty) {
+    expect(await listedeVar(tester, satir), isTrue, reason: '"$satir" yok');
+  }
+  await tester.ensureVisible(bulucu.first);
+  await tester.pump();
+  telefon.dokum.kullanici('listede "$satir" hatırlatmasına bastı');
+  await tester.tap(bulucu.first);
+  await bekle(tester);
+}
+
+/// Menü > Hatırlatmalarım ekranında [yazi] geçen bir satır ya da başlık
+/// var mı? Bakıp ana ekrana döner.
+Future<bool> hatirlatmalardaVar(
+  WidgetTester tester,
+  SahteTelefon telefon,
+  String yazi,
+) async {
+  await menudenSec(tester, telefon, 'Hatırlatmalarım');
+  final var_ = await listedeVar(tester, yazi);
+  await anaEkranaDon(tester, telefon);
+  return var_;
+}
+
+/// Sol üstteki Geri tuşuyla ana ekrana döner.
+Future<void> anaEkranaDon(WidgetTester tester, SahteTelefon telefon) async {
+  for (var i = 0; i < 6; i++) {
+    final gezgin = tester.state<NavigatorState>(find.byType(Navigator).first);
+    if (!gezgin.canPop()) return;
+    await bas(tester, telefon, 'Geri');
+  }
+  fail('ana ekrana dönülemedi');
+}
+
 /// Kamerası açık uygulamada kutuyu kameraya tutar. Kamera kapalıysa
 /// (izin yoksa) test başarısız olur.
 Future<void> kutuyuTut(

@@ -13,8 +13,10 @@ import 'cihaz.dart';
 import 'dokunarak_dinle.dart';
 import 'dugmeler.dart';
 import 'hatirlatma_servisi.dart';
+import 'hatirlatmalarim_sayfasi.dart';
 import 'ilac_veritabani.dart';
 import 'karekod.dart';
+import 'menu_sayfasi.dart';
 import 'not_sayfasi.dart';
 import 'rehber.dart';
 import 'komutlar.dart';
@@ -160,9 +162,11 @@ class TaramaEkraniState extends State<TaramaEkrani>
       'Telefonun Ayarlar, Uygulamalar, İlaç Asistanı, İzinler bölümünden '
       'kamerayı açabilirsiniz.';
   static const _yardimMetni =
-      'Şunları söyleyebilirsiniz: tekrar söyle. Feneri aç. Feneri kapat. '
-      'Ajandamı oku. Dokuzdaki hatırlatmayı sil. Aldım. Ertele. '
-      'Bugün ilacımı aldım mı. Sus. '
+      'Şunları söyleyebilirsiniz: tekrar söyle. Aldım. Ertele. '
+      'Ajandamı oku. Hepsini oku. Dokuzdaki hatırlatmayı sil. Geri al. '
+      'Dokuzdaki hatırlatmaya not ekle. Bugün ilacımı aldım mı. '
+      'Feneri aç. Feneri kapat. Daha yavaş konuş. Titreşimi kapat. '
+      'Tekrar hatırlatmayı kapat. Ayarları aç. Menüyü aç. Sus. '
       'Bip sesini kapat. Bip sesini aç. '
       'Bir ilaç okuttuktan sonra, her gün saat dokuzda hatırlat da '
       'diyebilirsiniz.';
@@ -223,8 +227,21 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// Durum kutusu, yazı sığmazsa kendi içinde kaydırılır.
   final ScrollController _durumKaydirma = ScrollController();
 
-  /// "Hatırlatmalarım" düğmesi listeye kaydırmak için kullanır.
-  final GlobalKey _listeBasligi = GlobalKey();
+  /// Ana ekranın durumu (ajanda, bekleyen hatırlatma...) her değiştiğinde
+  /// artar; üstte açık olan Hatırlatmalarım ekranları buna göre yenilenir.
+  final ValueNotifier<int> _degisti = ValueNotifier(0);
+
+  /// Silme gibi bir işlemden sonra kısa süre "Geri al" sunulur.
+  static const geriAlmaSuresi = Duration(seconds: 30);
+  final ValueNotifier<String?> _geriAlinabilir = ValueNotifier(null);
+  Future<void> Function()? _geriAlmaIslemi;
+  Timer? _geriAlmaZamanlayici;
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _degisti.value++;
+  }
 
   /// Uygulamanın durumu (tarıyor, konuşuyor, dinliyor, soru bekliyor,
   /// ekran açık) ve süren iş tek yerden yönetilir: aynı anda tek iş çalışır.
@@ -328,6 +345,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
     }
     _bipleriDurdur();
     _ipucuZamanlayici?.cancel();
+    _geriAlmaZamanlayici?.cancel();
     unawaited(_yaziOkuyucu.kapat());
     unawaited(_ses.sustur());
     unawaited(_kamera.dispose());
@@ -435,7 +453,8 @@ class TaramaEkraniState extends State<TaramaEkrani>
       await _konus(
         bitti == true
             ? 'Rehber bitti. İlaç Asistanı hazır.'
-            : 'Rehber kapatıldı. Ayarlar ekranından tekrar açabilirsiniz.',
+            : 'Rehber kapatıldı. Menüdeki Ayarlar ekranından tekrar '
+                  'açabilirsiniz.',
       );
     });
   }
@@ -625,27 +644,39 @@ class TaramaEkraniState extends State<TaramaEkrani>
     _onayPenceresi = Navigator.of(context, rootNavigator: true);
     final sonuc = await showDialog<bool>(
       context: context,
+      // İki büyük tuş: Hayır solda, Evet sağda (her onayda aynı yerde).
       builder: (context) => AlertDialog(
         content: Text(
           soru,
-          style: const TextStyle(fontSize: YaziBoyutu.normal),
+          style: TextStyle(
+            fontSize: YaziBoyutu.buyuk,
+            fontWeight: FontWeight.bold,
+            color: Renkler.yazi,
+          ),
         ),
         actions: [
-          for (final (yazi, deger) in [('Hayır', false), ('Evet', true)])
-            Builder(
-              builder: (tusBaglami) => TextButton(
-                onPressed: dokunmaSar(
-                  tusBaglami,
-                  ad: yazi,
-                  aciklama: soru,
-                  eylem: () => Navigator.pop(context, deger),
-                ),
-                child: Text(
-                  yazi,
-                  style: const TextStyle(fontSize: YaziBoyutu.buyuk),
-                ),
-              ),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (yazi, deger, simge) in [
+                  ('Hayır', false, Icons.close),
+                  ('Evet', true, Icons.check),
+                ]) ...[
+                  if (deger) const SizedBox(width: 12),
+                  Expanded(
+                    child: BuyukDugme(
+                      yazi: yazi,
+                      ipucu: soru,
+                      simge: simge,
+                      kompakt: true,
+                      onPressed: () => Navigator.pop(context, deger),
+                    ),
+                  ),
+                ],
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -802,7 +833,8 @@ class TaramaEkraniState extends State<TaramaEkrani>
   }
 
   /// Saniyede bir çalışır: 10 saniye karekod okunamazsa kutu yazısını
-  /// okumayı dener, 15 saniye kod bulunamazsa ipucu verir.
+  /// okumayı dener; 15 saniye kod bulunamazsa "Kutuyu biraz uzaklaştırın",
+  /// 30 saniye sonra da "Kutuyu çevirin, kod diğer yüzde olabilir" der.
   void _ipucuKontrol() {
     final simdi = DateTime.now();
     if (!_kameraIzniVar || !_bosta) {
@@ -815,12 +847,9 @@ class TaramaEkraniState extends State<TaramaEkrani>
       return;
     }
     if (_aramaIpucu.ipucuVerilsinMi(simdi)) {
+      final metin = _aramaIpucu.metin;
       unawaited(
-        _isler.calistir(
-          'ipucu',
-          () => _konus(AramaIpucu.metin),
-          tur: IsTuru.arkaPlan,
-        ),
+        _isler.calistir('ipucu', () => _konus(metin), tur: IsTuru.arkaPlan),
       );
     }
   }
@@ -1016,7 +1045,8 @@ class TaramaEkraniState extends State<TaramaEkrani>
 
   /// [sesle]: sesli komutla başlatıldıysa onay da sesle alınır; ekrandaki
   /// "Sil" düğmesiyle başlatıldıysa ekranda Evet/Hayır penceresi açılır.
-  Future<void> _silOnayla(Hatirlatma h, {bool sesle = false}) async {
+  /// Silindikten sonra [geriAlmaSuresi] boyunca geri alınabilir.
+  Future<bool> _silOnayla(Hatirlatma h, {bool sesle = false}) async {
     final onay = await _onayAl(
       '${buyukHarfleBasla(gununBolumu(h.saat))} ${h.saatYazisi} '
       '${h.okunacakAd} hatırlatması '
@@ -1025,13 +1055,65 @@ class TaramaEkraniState extends State<TaramaEkrani>
     );
     if (!onay) {
       await _konus('Tamam, silmedim.');
-      return;
+      return false;
     }
     await _servis.iptal(h);
     _ajanda.sil(h.id);
     await _depo.kaydet(_ajanda);
+    _geriAlmaSun('Hatırlatma silme', () async {
+      await _ajandayiTazele();
+      final geri = _ajanda.geriEkle(h);
+      await _depo.kaydet(_ajanda);
+      try {
+        await _servis.kur(geri);
+      } catch (e) {
+        debugPrint('Bildirim yeniden kurulamadı: $e');
+      }
+      if (mounted) setState(() {});
+      await _konus(
+        'Geri alındı. ${buyukHarfleBasla(gununBolumu(geri.saat))} '
+        '${geri.saatYazisi} ${geri.okunacakAd} hatırlatması yeniden kuruldu.',
+      );
+    });
     if (mounted) setState(() {});
-    await _konus('Hatırlatma silindi.');
+    await _konus('Hatırlatma silindi. ${_geriAlCumlesi(sesle: sesle)}');
+    return true;
+  }
+
+  /// Silmeden sonra söylenen "nasıl geri alınır" cümlesi.
+  String _geriAlCumlesi({required bool sesle}) => sesle
+      ? 'Geri almak için ${geriAlmaSuresi.inSeconds} saniye içinde Sesli '
+            'komut ver tuşuna basıp geri al deyin.'
+      : 'Geri almak için ${geriAlmaSuresi.inSeconds} saniye içinde Geri al '
+            'tuşuna basın.';
+
+  /// Geri alınamayan bir işlemden sonra kısa süre "Geri al" sunar.
+  void _geriAlmaSun(String ad, Future<void> Function() islem) {
+    _geriAlmaZamanlayici?.cancel();
+    _geriAlmaIslemi = islem;
+    _geriAlinabilir.value = ad;
+    _geriAlmaZamanlayici = Timer(geriAlmaSuresi, _geriAlmayiKaldir);
+    if (mounted) setState(() {});
+  }
+
+  void _geriAlmayiKaldir() {
+    _geriAlmaZamanlayici?.cancel();
+    _geriAlmaZamanlayici = null;
+    _geriAlmaIslemi = null;
+    _geriAlinabilir.value = null;
+    if (mounted) setState(() {});
+  }
+
+  /// "Geri al" tuşu ya da sesli komutu.
+  Future<void> _geriAl() async {
+    final islem = _geriAlmaIslemi;
+    _geriAlmayiKaldir();
+    if (islem == null) {
+      await _konus('Geri alınacak bir işlem yok.');
+      return;
+    }
+    _titret(TitresimDeseni.basari);
+    await islem();
   }
 
   /// Saati şu an civarında olan ve bugün henüz "Aldım" denmemiş ilk
@@ -1206,7 +1288,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
       case KomutTuru.aldim:
         await _aldim();
       case KomutTuru.alimSorgula:
-        await _bugunAldimMi();
+        await _bugunAldimMi(ayrinti: komut.ayrinti, sesle: true);
       case KomutTuru.ertele:
         await _ertele();
       case KomutTuru.kameraIzni:
@@ -1223,6 +1305,20 @@ class TaramaEkraniState extends State<TaramaEkrani>
         await _bipAyarla(true);
       case KomutTuru.bipKapat:
         await _bipAyarla(false);
+      case KomutTuru.geriAl:
+        await _geriAl();
+      case KomutTuru.ayrintiOku:
+        await _ayrintiyiOku();
+      case KomutTuru.notEkle:
+        await _sesliNot(komut.saat);
+      case KomutTuru.ayar:
+        await _sesliAyar(komut);
+      case KomutTuru.ayarlariAc:
+        await _ayarlariAc();
+      case KomutTuru.menuAc:
+        await _menuyuAc();
+      case KomutTuru.rehber:
+        await _rehberiTekrarGoster();
       case KomutTuru.bilinmiyor:
         _titret(TitresimDeseni.uyari);
         await _konus('Anlayamadım. Komutları duymak için yardım deyin.');
@@ -1250,7 +1346,6 @@ class TaramaEkraniState extends State<TaramaEkrani>
         (_) => SaatSeciciSayfasi(
           ilacAdi: ilac.ad == null ? null : kisaAd(ilac.ad!),
           soyle: _ses.soyle,
-          dinle: _notIcinDinle,
         ),
       );
       if (_isler.iptalEdildi || !mounted) return;
@@ -1275,7 +1370,10 @@ class TaramaEkraniState extends State<TaramaEkrani>
 
   /// Listedeki "Not" tuşu: kurulu bir hatırlatmanın notunu ekler, değiştirir
   /// ya da siler. Not bildirimde de görünsün diye bildirim yeniden kurulur.
-  Future<void> _notDuzenle(Hatirlatma h) async {
+  ///
+  /// Not ekranından "Geri" ile çıkılınca dönülen ekranın adı
+  /// ([donulenEkran]) söylenir.
+  Future<void> _notDuzenle(Hatirlatma h, {String? donulenEkran}) async {
     _bipleriDurdur();
     await _ses.sustur();
     final sonuc = await _ekranAc<NotSonucu>(
@@ -1288,14 +1386,48 @@ class TaramaEkraniState extends State<TaramaEkrani>
     );
     if (!mounted) return;
     if (sonuc == null || !sonuc.kaydedildi) {
-      await _konus('Not değişmedi.');
+      await _konus(
+        donulenEkran == null
+            ? 'Not değişmedi.'
+            : 'Not değişmedi. $donulenEkran',
+      );
       return;
     }
     await _ajandayiTazele();
-    final guncel = _ajanda
-        .bul(h.id)
-        ?.kopyala(not: sonuc.not, notuSil: sonuc.not == null);
-    if (guncel == null) return;
+    final eski = _ajanda.bul(h.id)?.not;
+    // Not silinmeden önce onay istenir; sonra kısa süre geri alınabilir.
+    if (sonuc.not == null && eski != null) {
+      final onay = await _onayAl('Not silinsin mi? Notunuz: $eski.');
+      if (!onay) {
+        await _konus('Tamam, not silinmedi.');
+        return;
+      }
+    }
+    if (!await _notuYaz(h.id, sonuc.not)) return;
+    _titret(TitresimDeseni.basari);
+    if (sonuc.not == null) {
+      if (eski != null) {
+        _geriAlmaSun('Not silme', () async {
+          if (await _notuYaz(h.id, eski)) {
+            await _konus('Geri alındı. Notunuz: $eski.');
+          }
+        });
+      }
+      await _konus(
+        eski == null
+            ? 'Not silindi.'
+            : 'Not silindi. ${_geriAlCumlesi(sesle: false)}',
+      );
+      return;
+    }
+    await _konus('Not kaydedildi. ${_ajanda.bul(h.id)?.notCumlesi ?? ''}');
+  }
+
+  /// Hatırlatmanın notunu değiştirir ve bildirimi yeniden kurar.
+  Future<bool> _notuYaz(int id, String? not) async {
+    await _ajandayiTazele();
+    final guncel = _ajanda.bul(id)?.kopyala(not: not, notuSil: not == null);
+    if (guncel == null) return false;
     _ajanda.guncelle(guncel);
     await _depo.kaydet(_ajanda);
     try {
@@ -1304,72 +1436,217 @@ class TaramaEkraniState extends State<TaramaEkrani>
       debugPrint('Bildirim yeniden kurulamadı: $e');
     }
     if (mounted) setState(() {});
-    _titret(TitresimDeseni.basari);
+    return true;
+  }
+
+  /// Ayarlar ekranını açar (Menü'den ya da sesli komutla).
+  Future<void> _ayarlarEkrani() => _ekranAc<void>(
+    (_) => AyarlarSayfasi(
+      eylemler: AyarEylemleri(
+        soyle: _konus,
+        konusmaHiziUygula: (h) => _ses.hizAyarla(h.oran),
+        bildirimleriYenidenKur: _bildirimleriYenidenKur,
+        rehberiGoster: _rehberiTekrarGoster,
+        titret: _titresim.titret,
+        bipAcik: () => _bipAcik,
+        bipAyarla: _bipAyarla,
+        ikiKezDokunma: () => _ikiKezDokunma,
+        ikiKezDokunmaAyarla: _ikiKezDokunmaAyarla,
+      ),
+    ),
+  );
+
+  Future<void> _bildirimleriYenidenKur() async {
+    await _ajandayiTazele();
+    await _servis.hepsiniYenidenKur(_ajanda);
+  }
+
+  /// Rehberi Ayarlar'dan ya da sesli komutla yeniden açar.
+  Future<void> _rehberiTekrarGoster() async {
+    final bitti = await _ekranAc<bool>((_) => RehberSayfasi(soyle: _ses.soyle));
+    await _model.rehberGorulduAyarla(true);
+    // Rehber Ayarlar ekranından açılır; dönülen ekranın adı da söylenir.
     await _konus(
-      guncel.notCumlesi == null
-          ? 'Not silindi.'
-          : 'Not kaydedildi. ${guncel.notCumlesi}',
+      bitti == true
+          ? 'Rehber bitti. Ayarlar ekranı.'
+          : 'Rehber kapatıldı. Ayarlar ekranı.',
     );
   }
 
-  /// "Ayarlar" tuşu: ayarlar ekranını açar.
+  /// "Ayarları aç" sesli komutu.
   Future<void> _ayarlariAc() async {
     _bipleriDurdur();
     await _mesgulken(() async {
       await _ses.sustur();
-      await _ekranAc<void>(
-        (_) => AyarlarSayfasi(
-          eylemler: AyarEylemleri(
-            soyle: _konus,
-            konusmaHiziUygula: (h) => _ses.hizAyarla(h.oran),
-            bildirimleriYenidenKur: () async {
-              await _ajandayiTazele();
-              await _servis.hepsiniYenidenKur(_ajanda);
-            },
-            rehberiGoster: () async {
-              final bitti = await _ekranAc<bool>(
-                (_) => RehberSayfasi(soyle: _ses.soyle),
-              );
-              await _model.rehberGorulduAyarla(true);
-              await _konus(
-                bitti == true ? 'Rehber bitti.' : 'Rehber kapatıldı.',
-              );
-            },
-            titret: _titresim.titret,
-            bipAcik: () => _bipAcik,
-            bipAyarla: _bipAyarla,
-            ikiKezDokunma: () => _ikiKezDokunma,
-            ikiKezDokunmaAyarla: _ikiKezDokunmaAyarla,
-          ),
-        ),
-      );
+      await _ayarlarEkrani();
       await _konus('Ana ekran.');
     });
   }
 
-  /// Kurulu hatırlatmaları okur.
+  /// Sol üst köşedeki "Menü" tuşu ya da "menüyü aç" sesli komutu.
+  Future<void> _menuyuAc() async {
+    _bipleriDurdur();
+    await _ses.sustur();
+    final secim = await _ekranAc<MenuSecimi>(
+      (_) => MenuSayfasi(
+        eylemler: MenuEylemleri(
+          soyle: _ses.soyle,
+          hatirlatmalarim: _hatirlatmalarimEkrani,
+          bugunAldimMi: ({required bool ayrinti}) =>
+              _bugunAldimMi(ayrinti: ayrinti),
+          fenerAcik: () => _kamera.value.torchState == TorchState.on,
+          ayarlar: _ayarlarEkrani,
+        ),
+      ),
+    );
+    if (!mounted || _isler.iptalEdildi) return;
+    if (secim == MenuSecimi.fener) {
+      await _fener(sonra: ' Ana ekran.');
+    } else {
+      await _konus('Ana ekran.');
+    }
+  }
+
+  /// Hatırlatma ekranlarının istediği işler.
+  ListeEylemleri get _listeEylemleri => ListeEylemleri(
+    ajanda: () => _ajanda,
+    degisti: _degisti,
+    soyle: _ses.soyle,
+    sil: (h) => _silOnayla(h),
+    notDuzenle: (h) => _notDuzenle(h, donulenEkran: 'Hatırlatma ekranı.'),
+    geriAl: _geriAl,
+    geriAlinabilir: _geriAlinabilir,
+  );
+
+  /// Menüdeki "Hatırlatmalarım": listeyi açar, önce özeti söyler.
+  Future<void> _hatirlatmalarimEkrani() async {
+    await _ajandayiTazele();
+    await _ekranAc<void>(
+      (_) => HatirlatmalarimSayfasi(eylemler: _listeEylemleri),
+    );
+  }
+
+  /// "Hatırlatmalarımı oku" sesli komutu. Uzun listede önce özet söylenir.
   Future<void> _ajandayiOku() async {
+    await _ajandayiTazele();
+    await _konus(
+      _ajanda.uzunMu
+          ? '${_ajanda.ozetMetni(DateTime.now())} Hepsini duymak için Sesli '
+                'komut ver tuşuna basıp hepsini oku deyin.'
+          : _ajanda.okunacakMetin(),
+    );
+  }
+
+  /// "Hepsini oku" sesli komutu: bütün hatırlatmalar tek tek.
+  Future<void> _ayrintiyiOku() async {
     await _ajandayiTazele();
     await _konus(_ajanda.okunacakMetin());
   }
 
-  /// "Hatırlatmalarım" düğmesi: ekranı listeye kaydırır ve listeyi okur.
-  Future<void> _hatirlatmalarimDugmesi() async {
-    final baglam = _listeBasligi.currentContext;
-    if (baglam != null) {
-      await Scrollable.ensureVisible(
-        baglam,
-        duration: const Duration(milliseconds: 300),
-      );
-    }
-    await _ajandayiOku();
-  }
-
-  /// "Bugün ilacımı aldım mı?" düğmesi ya da sesli komutu.
-  Future<void> _bugunAldimMi() async {
+  /// "Bugün ilacımı aldım mı?" (Menü'deki tuş ya da sesli komut). Uzun
+  /// listede önce sayılar söylenir; özet söylendiyse `true` döner.
+  Future<bool> _bugunAldimMi({bool ayrinti = false, bool sesle = false}) async {
     await _ajandayiTazele();
     final kayitlar = await _depo.alimKayitlari();
-    await _konus(_ajanda.bugunkuAlimOzeti(kayitlar, DateTime.now()));
+    final ozet = !ayrinti && _ajanda.uzunMu;
+    final metin = _ajanda.bugunkuAlimOzeti(
+      kayitlar,
+      DateTime.now(),
+      ayrinti: !ozet,
+    );
+    await _konus(
+      !ozet
+          ? metin
+          : sesle
+          ? '$metin Hepsini duymak için Sesli komut ver tuşuna basıp bugün '
+                'aldım mı ayrıntılı deyin.'
+          : '$metin Hepsini duymak için bu tuşa bir kez daha basın.',
+    );
+    return ozet;
+  }
+
+  /// "Dokuzdaki hatırlatmaya not ekle" sesli komutu.
+  Future<void> _sesliNot(SaatBilgisi? saat) async {
+    await _ajandayiTazele();
+    if (_ajanda.bosMu) {
+      await _konus('Kurulu hatırlatmanız yok.');
+      return;
+    }
+    final eslesenler = saat == null
+        ? (_ajanda.adet == 1 ? _ajanda.sirali : <Hatirlatma>[])
+        : _ajanda.saateGoreBul(saat);
+    if (eslesenler.length != 1) {
+      await _konus(
+        'Hangi hatırlatmaya not ekleneceğini anlayamadım. Saatiyle söyleyin, '
+        'örneğin dokuzdaki hatırlatmaya not ekle.',
+      );
+      return;
+    }
+    await _notDuzenle(eslesenler.single);
+  }
+
+  /// Sesle ayar değiştirme ("daha yavaş konuş", "titreşimi kapat").
+  Future<void> _sesliAyar(Komut k) async {
+    final m = _model;
+    switch (k.ayar!) {
+      case SesliAyar.konusmaHizi:
+        final h = switch (k.secenek) {
+          'yavaş' => KonusmaHizi.yavas,
+          'hızlı' => KonusmaHizi.hizli,
+          'normal' => KonusmaHizi.normal,
+          _ => sonraki(KonusmaHizi.values, m.konusmaHizi),
+        };
+        await m.konusmaHiziSec(h);
+        await _ses.hizAyarla(h.oran);
+        await _konus(konusmaHiziOrnegi(h));
+      case SesliAyar.yaziBoyutu:
+        final b = switch (k.secenek) {
+          'büyük' => YaziBoyutuSecimi.buyuk,
+          'çok büyük' => YaziBoyutuSecimi.cokBuyuk,
+          _ => sonraki(YaziBoyutuSecimi.values, m.yaziBoyutu),
+        };
+        await m.yaziBoyutuSec(b);
+        await _konus('Yazı boyutu: ${b.ad}.');
+      case SesliAyar.renkTemasi:
+        final t = switch (k.secenek) {
+          'sarı' => RenkTemasi.siyahUzerineSari,
+          'beyaz' => RenkTemasi.siyahUzerineBeyaz,
+          _ => sonraki(RenkTemasi.values, m.renkTemasi),
+        };
+        await m.renkTemasiSec(t);
+        await _konus('Renk teması: ${t.ad}.');
+      case SesliAyar.ertelemeSuresi:
+        final istenen = int.tryParse(k.secenek ?? '');
+        final dakika = ertelemeSecenekleri.contains(istenen)
+            ? istenen!
+            : sonraki(ertelemeSecenekleri, m.ertelemeDakikasi);
+        await m.ertelemeSec(dakika);
+        await _bildirimleriYenidenKur();
+        await _konus(
+          'Erteleme süresi: $dakika dakika. Ertele tuşu $dakika dakika sonra '
+          'yeniden hatırlatır.',
+        );
+      case SesliAyar.tekrarHatirlatma:
+        final acik = k.acik ?? true;
+        await m.tekrarHatirlatmaAyarla(acik);
+        await _bildirimleriYenidenKur();
+        await _konus(tekrarHatirlatmaCumlesi(acik));
+      case SesliAyar.titresim:
+        final acik = k.acik ?? true;
+        await m.titresimAyarla(acik);
+        if (acik) _titret(TitresimDeseni.basari);
+        await _konus(acik ? 'Titreşim açıldı.' : 'Titreşim kapatıldı.');
+      case SesliAyar.dokunarakDinle:
+        final acik = k.acik ?? true;
+        await m.dokunarakDinleAyarla(acik);
+        await _konus(
+          acik
+              ? 'Dokunarak dinle açıldı. $dokunarakDinleAciklamasi'
+              : 'Dokunarak dinle kapatıldı. Tuşlar tek dokunuşla çalışır.',
+        );
+      case SesliAyar.ikiKezDokunma:
+        await _ikiKezDokunmaAyarla(k.acik ?? true);
+    }
   }
 
   Future<void> _ikiKezDokunmaAyarla(bool acik) async {
@@ -1389,16 +1666,16 @@ class TaramaEkraniState extends State<TaramaEkrani>
   @visibleForTesting
   bool get mesgulMu => _mesgul;
 
-  Future<void> _fener({bool? acilsin}) async {
+  Future<void> _fener({bool? acilsin, String sonra = ''}) async {
     final durum = _kamera.value.torchState;
     if (!_kameraIzniVar || durum == TorchState.unavailable) {
-      await _konus('Fener kullanılamıyor.');
+      await _konus('Fener kullanılamıyor.$sonra');
       return;
     }
     final acik = durum == TorchState.on;
     if (acilsin == null || acilsin != acik) await _kamera.toggleTorch();
     final simdiAcik = acilsin ?? !acik;
-    await _konus(simdiAcik ? 'Fener açıldı' : 'Fener kapandı');
+    await _konus('${simdiAcik ? 'Fener açıldı.' : 'Fener kapandı.'}$sonra');
   }
 
   // ---------------------------------------------------------------------
@@ -1408,16 +1685,38 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// Kamera alanı ekran yüksekliğinin bu oranını kaplar.
   static const _kameraOrani = 0.25;
 
-  /// Sık kullanılan tuşlar (Hatırlatma kur, Aldım, Tekrar söyle) ekran
-  /// yeterince büyükse ve yazı çok büyütülmemişse kaydırılan alanın üstünde
-  /// sabit bir şeritte durur. Sığmazsa kaydırılan alanın en üstüne geçer.
-  bool _seritSigarMi(BuildContext context, BoxConstraints alan) =>
+  /// Ekran yeterince büyükse ve yazı çok büyütülmemişse tuşlar kaydırılmayan
+  /// sabit bir alanda durur. Sığmazsa durum kutusu ile tuşlar aynı sırayla
+  /// birlikte kaydırılır; "Sesli komut ver" yine en sondadır.
+  bool _tuslarSigarMi(BuildContext context, BoxConstraints alan) =>
       alan.maxHeight >= 600 && MediaQuery.textScalerOf(context).scale(10) <= 13;
 
+  /// Ana ekran: en fazla dört büyük tuş, her biri hep aynı yerde.
+  ///  * Sol üst köşe: Menü (Hatırlatmalarım, Bugün aldım mı, Fener, Ayarlar)
+  ///  * Sağ üst köşe: Yardım
+  ///  * Kameranın altında durum kutusu, onun altında yan yana
+  ///    [Hatırlatma kur / Ertele / Geri al] ve [Aldım], altında
+  ///    [Tekrar söyle]
+  ///  * En altta, sabit: [Sesli komut ver]
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('İlaç Asistanı')),
+      appBar: AppBar(
+        leadingWidth: KoseTusu.genislik,
+        leading: KoseTusu(
+          yazi: 'Menü',
+          ipucu: 'Hatırlatmalarım, Bugün ilacımı aldım mı, Fener ve Ayarlar',
+          simge: Icons.menu,
+          onPressed: _tus('menü', _menuyuAc),
+        ),
+        title: const Text('İlaç Asistanı'),
+        actions: [
+          YardimDugmesi(
+            ekran: YardimEkrani.anaEkran,
+            soyle: (m) => _isler.calistir('yardım', () => _konus(m)),
+          ),
+        ],
+      ),
       // Ekrana iki kez dokununca dinleme yalnızca ayarlardan açıldıysa
       // çalışır; varsayılan olarak kapalıdır.
       body: GestureDetector(
@@ -1430,7 +1729,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, alan) {
-              final serit = _seritSigarMi(context, alan);
+              final sabit = _tuslarSigarMi(context, alan);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1444,16 +1743,29 @@ class TaramaEkraniState extends State<TaramaEkrani>
                     )
                   else
                     _kameraAlani(),
-                  // Durum kutusu yazının boyu kadar uzar. Sık kullanılan
-                  // tuşlar sabit şeritteyse kalan alanın dörtte üçüne,
-                  // değilse (yazı çok büyükken) yarısına kadar büyür; böylece
-                  // alttaki düğmelere de yer kalır. Bundan uzun bir yazı
-                  // kutunun içinde kaydırılır. Kutu kaydırılan listenin
-                  // parçası olmadığı için hiçbir zaman başka bir alanın
-                  // arkasında kalmaz.
-                  Flexible(flex: serit ? 3 : 1, child: _durumPaneli()),
-                  if (serit) _sikKullanilanSerit(),
-                  Expanded(child: _altBolum(sikKullanilanlarListede: !serit)),
+                  // Durum kutusu kalan alanı doldurur; uzun yazı kutunun
+                  // içinde kaydırılır ve hiçbir tuşun arkasında kalmaz.
+                  if (sabit) ...[
+                    Expanded(child: _durumPaneli()),
+                    _ustTuslar(),
+                    _altTus(),
+                  ] else
+                    // Yazı çok büyükse tuşlar sığmaz: hepsi aynı sırayla
+                    // kaydırılan bir listede durur; Sesli komut ver yine en
+                    // sondadır.
+                    Expanded(
+                      child: ListView(
+                        padding: EdgeInsets.zero,
+                        children: [
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 240),
+                            child: _durumPaneli(),
+                          ),
+                          _ustTuslar(),
+                          _altTus(),
+                        ],
+                      ),
+                    ),
                 ],
               );
             },
@@ -1503,78 +1815,93 @@ class TaramaEkraniState extends State<TaramaEkrani>
     );
   }
 
-  /// Sık kullanılan tuşlar. Bildirime dokunulduysa "Hatırlatma kur" yerine
-  /// büyük "Aldım" ve "Ertele" düğmeleri gelir.
-  List<BuyukDugme> _sikKullanilanlar({bool kompakt = false}) {
-    final bekleyen = _bekleyenHatirlatma;
-    final aldim = BuyukDugme(
-      yazi: 'Aldım',
-      ipucu: bekleyen == null
-          ? 'İlacınızı aldığınızı kaydeder'
-          : '${bekleyen.okunacakAd} ilacını aldığınızı kaydeder',
-      simge: Icons.check_circle,
-      kompakt: kompakt,
-      onPressed: _tus('aldım', _aldim),
-    );
-    final tekrar = BuyukDugme(
-      yazi: 'Tekrar söyle',
-      ipucu: 'Son söylenen bilgiyi yeniden sesli söyler',
-      simge: Icons.volume_up,
-      kompakt: kompakt,
-      onPressed: _tus('tekrar söyle', _tekrarSoyle),
-    );
-    if (bekleyen != null) {
-      return [
-        aldim,
-        BuyukDugme(
-          yazi: 'Ertele',
-          ipucu: '${_model.ertelemeDakikasi} dakika sonra yeniden hatırlatır',
-          simge: Icons.snooze,
-          kompakt: kompakt,
-          onPressed: _tus('ertele', _ertele),
-        ),
-        tekrar,
-      ];
+  /// Sol tuş duruma göre değişir ama yeri değişmez: silmeden hemen sonra
+  /// "Geri al", hatırlatma gelmişse "Ertele", yoksa "Hatırlatma kur".
+  Widget _solTus() {
+    final geriAl = _geriAlinabilir.value;
+    if (geriAl != null) {
+      return BuyukDugme(
+        yazi: 'Geri al',
+        ipucu: '$geriAl işlemini geri alır',
+        simge: Icons.undo,
+        kompakt: true,
+        onPressed: _tus('geri al', _geriAl),
+      );
     }
-    return [
-      BuyukDugme(
-        yazi: 'Hatırlatma kur',
-        ipucu: 'Son okutulan ilaç için saat seçip her gün hatırlatma kurar',
-        simge: Icons.alarm_add,
-        onPressed: _tus('hatırlatma kur', _hatirlatmaKurDugmesi),
-      ),
-      aldim,
-      tekrar,
-    ];
+    if (_bekleyenHatirlatma != null) {
+      return BuyukDugme(
+        yazi: 'Ertele',
+        ipucu: '${_model.ertelemeDakikasi} dakika sonra yeniden hatırlatır',
+        simge: Icons.snooze,
+        kompakt: true,
+        onPressed: _tus('ertele', _ertele),
+      );
+    }
+    return BuyukDugme(
+      yazi: 'Hatırlatma kur',
+      ipucu: 'Son okutulan ilaç için saat seçip her gün hatırlatma kurar',
+      simge: Icons.alarm_add,
+      kompakt: true,
+      onPressed: _tus('hatırlatma kur', _hatirlatmaKurDugmesi),
+    );
   }
 
-  /// Sık kullanılan tuşların sabit şeridi. Normalde üstte tam genişlikte
-  /// "Hatırlatma kur", altında yan yana "Aldım" ve "Tekrar söyle";
-  /// bildirime dokunulduysa üstte yan yana "Aldım" ve "Ertele", altında
-  /// "Tekrar söyle".
-  Widget _sikKullanilanSerit() {
-    // Yan yana duran düğmelerde simge üstte, yazı altta durur; böylece
-    // yazıya daha çok yer kalır ve kelimeler bölünmez.
-    final d = _sikKullanilanlar(kompakt: true);
-    final tamGenislik = _sikKullanilanlar();
-    Widget yanYana(Widget a, Widget b) => IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: a),
-          const SizedBox(width: 8),
-          Expanded(child: b),
-        ],
-      ),
-    );
-    final bekleyen = _bekleyenHatirlatma != null;
+  /// Durum kutusunun altındaki üç tuş: [sol tuş][Aldım] ve [Tekrar söyle].
+  Widget _ustTuslar() {
+    final bekleyen = _bekleyenHatirlatma;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: bekleyen
-            ? [yanYana(d[0], d[1]), const SizedBox(height: 8), tamGenislik[2]]
-            : [tamGenislik[0], const SizedBox(height: 8), yanYana(d[1], d[2])],
+        children: [
+          if (!_ses.turkceSesHazir) _turkceSesUyarisi(),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _solTus()),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: BuyukDugme(
+                    yazi: 'Aldım',
+                    ipucu: bekleyen == null
+                        ? 'İlacınızı aldığınızı kaydeder'
+                        : '${bekleyen.okunacakAd} ilacını aldığınızı kaydeder',
+                    simge: Icons.check_circle,
+                    kompakt: true,
+                    onPressed: _tus('aldım', _aldim),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          BuyukDugme(
+            yazi: 'Tekrar söyle',
+            ipucu: 'Son söylenen bilgiyi yeniden sesli söyler',
+            simge: Icons.volume_up,
+            onPressed: _tus('tekrar söyle', _tekrarSoyle),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  /// Ekranın en altındaki sabit ana işlem: "Sesli komut ver".
+  Widget _altTus() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: Renkler.vurgu, width: 3)),
+      ),
+      child: BuyukDugme(
+        yazi: 'Sesli komut ver',
+        ipucu:
+            'Mikrofonu açar ve dinler. Örneğin her gün saat dokuzda '
+            'hatırlat diyebilirsiniz.',
+        simge: Icons.mic,
+        onPressed: _dinlemeyiBaslat,
       ),
     );
   }
@@ -1632,125 +1959,6 @@ class TaramaEkraniState extends State<TaramaEkrani>
     );
   }
 
-  Widget _altBolum({required bool sikKullanilanlarListede}) {
-    final hatirlatmalar = _ajanda.sirali;
-    const bosluk = SizedBox(height: 12);
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (!_ses.turkceSesHazir) _turkceSesUyarisi(),
-        if (sikKullanilanlarListede)
-          for (final d in _sikKullanilanlar()) ...[d, bosluk],
-        BuyukDugme(
-          yazi: 'Sesli komut ver',
-          ipucu:
-              'Mikrofonu açar ve dinler. Örneğin her gün saat dokuzda '
-              'hatırlat diyebilirsiniz.',
-          simge: Icons.mic,
-          onPressed: _dinlemeyiBaslat,
-        ),
-        bosluk,
-        YardimDugmesi(
-          ekran: YardimEkrani.anaEkran,
-          soyle: (m) => _isler.calistir('yardım', () => _konus(m)),
-        ),
-        bosluk,
-        BuyukDugme(
-          yazi: 'Ayarlar',
-          ipucu:
-              'Konuşma hızı, yazı boyutu, renkler, erteleme süresi ve diğer '
-              'ayarları açar',
-          simge: Icons.settings,
-          onPressed: _tus('ayarlar', _ayarlariAc),
-        ),
-        bosluk,
-        BuyukDugme(
-          yazi: 'Hatırlatmalarım',
-          ipucu: 'Kurulu hatırlatmaları okur ve listeye götürür',
-          simge: Icons.list_alt,
-          onPressed: _tus('hatırlatmalarım', _hatirlatmalarimDugmesi),
-        ),
-        bosluk,
-        BuyukDugme(
-          yazi: 'Bugün ilacımı aldım mı?',
-          ipucu: 'Bugünkü aldım kayıtlarını okur',
-          simge: Icons.today,
-          onPressed: _tus('bugün aldım mı', _bugunAldimMi),
-        ),
-        bosluk,
-        _fenerDugmesi(),
-        bosluk,
-        AyarAnahtari(
-          baslik: 'Bip sesiyle yönlendirme',
-          aciklama:
-              'Kod görünüp okunamadığında bip çalar; kod yaklaştıkça hızlanır.',
-          acik: _bipAcik,
-          onChanged: (acik) => _tus('bip', () => _bipAyarla(acik))(),
-        ),
-        bosluk,
-        AyarAnahtari(
-          baslik: 'Ekrana iki kez dokununca dinle',
-          aciklama:
-              'Açıksa ekranın her yerine iki kez dokununca mikrofon açılır. '
-              'TalkBack açıkken kamera alanına dokunup iki kez dokunun.',
-          acik: _ikiKezDokunma,
-          onChanged: (acik) =>
-              _tus('iki kez dokunma', () => _ikiKezDokunmaAyarla(acik))(),
-        ),
-        const SizedBox(height: 24),
-        Semantics(
-          header: true,
-          child: Text(
-            'Hatırlatmalarım (${hatirlatmalar.length})',
-            key: _listeBasligi,
-            style: TextStyle(
-              fontSize: YaziBoyutu.baslik,
-              fontWeight: FontWeight.bold,
-              color: Renkler.uyari,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        YardimDugmesi(
-          ekran: YardimEkrani.hatirlatmalarim,
-          soyle: _konus,
-          yazi: 'Hatırlatmalarım yardımı',
-        ),
-        const SizedBox(height: 12),
-        if (hatirlatmalar.isEmpty)
-          Text(
-            'Kurulu hatırlatma yok. Bir ilacın karekodunu okutun, sonra '
-            'Hatırlatma kur düğmesine basın.',
-            style: TextStyle(
-              fontSize: YaziBoyutu.normal,
-              color: Renkler.ikincilYazi,
-            ),
-          ),
-        for (final h in hatirlatmalar) _hatirlatmaSatiri(h),
-      ],
-    );
-  }
-
-  Widget _fenerDugmesi() {
-    return ValueListenableBuilder<MobileScannerState>(
-      valueListenable: _kamera,
-      builder: (context, durum, _) {
-        final acik = durum.torchState == TorchState.on;
-        return BuyukDugme(
-          yazi: acik ? 'Feneri kapat' : 'Feneri aç',
-          ipucu:
-              'Karanlıkta okumayı kolaylaştırmak için '
-              'telefonun ışığını açar veya kapatır',
-          simge: acik ? Icons.flashlight_off : Icons.flashlight_on,
-          onPressed:
-              !_kameraIzniVar || durum.torchState == TorchState.unavailable
-              ? null
-              : _tus('fener', () => _fener(acilsin: !acik)),
-        );
-      },
-    );
-  }
-
   /// Telefonda Türkçe ses yoksa en üstte duran büyük uyarı.
   /// Uyarı yalnızca renkle değil, simge ve yazıyla da belirtilir.
   Widget _turkceSesUyarisi() {
@@ -1792,119 +2000,6 @@ class TaramaEkraniState extends State<TaramaEkrani>
                 );
               }
             }),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _hatirlatmaSatiri(Hatirlatma h) {
-    final not = h.not;
-    Widget satirDugmesi({
-      required String ad,
-      required String aciklama,
-      required IconData simge,
-      required String yazi,
-      required VoidCallback eylem,
-    }) => Builder(
-      // Her tuşun kendi bağlamı olsun: "Dokunarak dinle" tuşları buna göre
-      // ayırt eder.
-      builder: (tusBaglami) {
-        final sarili = dokunmaSar(
-          tusBaglami,
-          ad: ad,
-          aciklama: aciklama,
-          eylem: eylem,
-        );
-        return Semantics(
-          label: ad,
-          hint: aciklama,
-          button: true,
-          excludeSemantics: true,
-          onTap: sarili,
-          child: OutlinedButton(
-            onPressed: sarili,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(enKucukDugmeYuksekligi),
-              foregroundColor: Renkler.yazi,
-              side: BorderSide(color: Renkler.vurgu, width: 3),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            ),
-            child: SimgeliYazi(simge: simge, yazi: yazi),
-          ),
-        );
-      },
-    );
-
-    final notCumlesi = h.notCumlesi;
-    final alindi = Ajanda.bugunAlindiYazisi(h, DateTime.now());
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Renkler.yuzey,
-        border: Border.all(color: Renkler.vurgu, width: 2),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            label:
-                'Her gün ${gununBolumu(h.saat)} saat ${h.saatYazisi}, '
-                '${h.okunacakAd}${notCumlesi == null ? '' : '. $notCumlesi'}'
-                '${alindi == null ? '' : '. $alindi'}',
-            child: ExcludeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '${h.saatYazisi}  ${h.okunacakAd}',
-                    style: TextStyle(
-                      fontSize: YaziBoyutu.buyuk,
-                      fontWeight: FontWeight.bold,
-                      color: Renkler.yazi,
-                    ),
-                  ),
-                  if (alindi != null)
-                    Text(
-                      alindi,
-                      style: TextStyle(
-                        fontSize: YaziBoyutu.normal,
-                        fontWeight: FontWeight.bold,
-                        color: Renkler.yazi,
-                      ),
-                    ),
-                  if (not != null)
-                    Text(
-                      'Not: $not',
-                      style: TextStyle(
-                        fontSize: YaziBoyutu.normal,
-                        fontWeight: FontWeight.bold,
-                        color: Renkler.uyari,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          satirDugmesi(
-            ad: 'Saat ${h.saatYazisi} hatırlatmasını sil',
-            aciklama: 'Sorduktan sonra siler',
-            simge: Icons.delete,
-            yazi: 'Sil',
-            eylem: _tus('sil ${h.id}', () => _silOnayla(h)),
-          ),
-          const SizedBox(height: 8),
-          satirDugmesi(
-            ad: not == null
-                ? 'Saat ${h.saatYazisi} hatırlatmasına not ekle'
-                : 'Saat ${h.saatYazisi} hatırlatmasının notunu değiştir',
-            aciklama: 'Not ekranını açar',
-            simge: Icons.edit_note,
-            yazi: not == null ? 'Not ekle' : 'Notu değiştir',
-            eylem: _tus('not ${h.id}', () => _notDuzenle(h)),
           ),
         ],
       ),
