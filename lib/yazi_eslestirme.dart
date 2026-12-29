@@ -29,9 +29,12 @@ class YaziEslesmesi {
   }
 
   /// Uygulamanın söyleyeceği cümle. Doz önerisi ya da tıbbi tavsiye içermez.
+  /// Aynı ilacın farklı miligramları karışmasın diye, kutudaki miligram
+  /// okunamadıysa bu da söylenir.
   String get cumle =>
-      'Kutunun yazısından: muhtemelen $okunacakAd. Kesin değil, mümkünse '
-      'karekodu okutun.';
+      'Kutunun yazısından: muhtemelen $okunacakAd'
+      '${ad == null ? '; miligram bilgisi okunamadı' : ''}. Kesin değil, '
+      'mümkünse karekodu okutun.';
 }
 
 /// Yazı tanıma harf yerine benzer rakam okuyabilir ("0RNEK" → "ORNEK").

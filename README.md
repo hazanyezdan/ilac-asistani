@@ -8,24 +8,38 @@ Görme engelli kişiler için hazırlanmış, tamamen Türkçe bir Android uygul
 - Hatırlatma saatinde kutu okutulursa **doğru ilaç mı** diye kontrol eder.
 - Karekod okunamazsa **kutunun yazısından** ilacı tahmin eder (“muhtemelen…”).
 - **Kendiliğinden soru sormaz, mikrofonu kendiliğinden açmaz.** Her şey
-  ekrandaki **büyük tuşlarla** yapılır: “Hatırlatma kur”, “Aldım”, “Tekrar
-  söyle”, “Hatırlatmalarım”, “Bugün ilacımı aldım mı?”, “Sesli komut ver”,
-  “Yardım”, “Ayarlar”, “Feneri aç”, “Kamerayı aç”.
-- Hatırlatma saati **tuşlarla** seçilir: hazır saatler (Sabah 09:00, Öğle
-  12:00, Akşam 20:00) ya da büyük **+ / –** düğmeleri.
+  **büyük tuşlarla** yapılır; her ekranda en fazla dört büyük tuş vardır ve
+  tuşlar her ekranda aynı yerde durur: sol üstte **Geri** (ana ekranda
+  **Menü**), sağ üstte **Yardım**, ekranın ana işlemi **en altta**.
+- Ana ekran: “Hatırlatma kur” (bildirimden sonra “Ertele”, silmeden sonra
+  kısa süre “Geri al”), “Aldım”, “Tekrar söyle” ve en altta “Sesli komut
+  ver”. Menü: “Hatırlatmalarım”, “Bugün ilacımı aldım mı?”, “Feneri aç”,
+  “Ayarlar”.
+- Her ekran açılınca **adını kısa bir cümleyle söyler** (“Menü.”,
+  “Hatırlatmalarım ekranı.”).
+- İlaç adı söylenen her yerde **dozu da söylenir** (“Coraspin 100
+  miligram”, “… 50.000 ünite”).
+- Hatırlatma saati **tuşlarla** seçilir: “Hazır saat” (Sabah 09:00, Öğle
+  12:00, Akşam 20:00), “Daha erken” / “Daha geç” (15'er dakika).
 - İsteyen **“Sesli komut ver”** düğmesine basıp sesle de komut verebilir
   (“her gün saat dokuzda hatırlat”). Mikrofon yalnızca bu düğmeyle açılır.
-- Her gün aynı saatte **bildirimle hatırlatır**; “Aldım” denmezse 10 ve 20
-  dakika sonra tekrar hatırlatır.
+  Tuşla yapılan her işlem sesli komutla da yapılabilir.
+- Her gün aynı saatte **bildirimle hatırlatır**; “Aldım” denmezse **10
+  dakika sonra bir kez daha** hatırlatır (Ayarlar'dan kapatılabilir).
+- Silme gibi geri alınamayan işlemlerden önce **onay ister**, sonra 30
+  saniye **“Geri al”** imkânı verir.
+- Uzun listelerde **önce özet** söyler (“3 hatırlatmanız var, 1'i
+  bekliyor.”); ayrıntıyı “Hepsini oku” ile okur.
 - **TalkBack açıksa** kendi sesiyle değil **TalkBack üzerinden** konuşur;
   iki ses üst üste binmez.
 - Kod kamerada görünüp okunamadığında **park sensörü gibi bip** sesleriyle
-  yönlendirir; 15 saniye kod bulunamazsa ipucu verir.
+  yönlendirir; kod bulunamazsa “Kutuyu biraz uzaklaştırın”, sonra “Kutuyu
+  çevirin, kod diğer yüzde olabilir” der.
 - Telefonda **Türkçe ses yoksa** bunu büyük yazıyla gösterir ve nasıl
   yükleneceğini yazar.
-- **Ayarlar ekranı:** konuşma hızı, yazı boyutu, renk teması (siyah üzerine
-  sarı / beyaz), erteleme süresi (5 / 10 / 15 dakika), titreşim ve
-  “Dokunarak dinle”.
+- **Ayarlar** üç gruptur: Ses ve dokunma (konuşma hızı, dokunarak dinle,
+  iki kez dokununca dinle, bip), Görünüm (yazı boyutu, renk teması),
+  Hatırlatmalar (erteleme süresi, 10 dakika sonra tekrar hatırlat, titreşim).
 - İlk açılışta 5 adımlık **ilk kullanım rehberi**; her ekranda büyük
   **“Yardım”** tuşu.
 - Hatırlatmaya **kişisel not** eklenebilir (“Notunuz: mavi kutudaki.”).
@@ -75,58 +89,77 @@ flutter test      # birim testleri ve ekran/tuş testleri
 
 ### Ekrandaki tuşlar
 
+Tuşlar her ekranda aynı yerdedir: **sol üst köşe** Geri (ana ekranda Menü),
+**sağ üst köşe** Yardım, ekranın **ana işlemi en altta** sabit durur. Bir
+ekranda en fazla dört büyük tuş vardır.
+
+**Ana ekran**
+
 | Tuş | Ne yapar |
 | --- | --- |
-| **Kamerayı aç** | Kamera kapalıysa kamera alanında durur. Basınca kamera iznini ister (izin penceresi açılır) ve kamerayı açar. İzin daha önce verildiyse kamera açılışta kendiliğinden açılır ve bu tuş görünmez. |
-| **Hatırlatma kur** | Son okutulan ilaç için saat seçme ekranını açar. Hiç ilaç okutulmadıysa “Önce ilacın karekodunu okutun.” der. |
-| **Aldım** | İlacı aldığınızı kaydeder, o günün bekleyen tekrar hatırlatmalarını iptal eder. O gün o hatırlatma artık “bekleyen” sayılmaz (başka kutu okutulunca uyarı çıkmaz); listede “Bugün alındı, saat 09:05” yazar. |
-| **Ertele** | Yalnızca bir bildirime dokunduğunuzda görünür; hatırlatmayı Ayarlar'da seçilen süre kadar (varsayılan 10 dakika) erteler. |
+| **Menü** (sol üst) | Menüyü açar (aşağıda). |
+| **Yardım** (sağ üst) | O ekrandaki tuşları ve yapılabilecekleri kısaca okur. Her ekranda aynı köşededir. |
+| **Kamerayı aç** | Kamera kapalıysa kamera alanında durur. Basınca kamera iznini ister ve kamerayı açar. İzin daha önce verildiyse kamera açılışta kendiliğinden açılır ve bu tuş görünmez. |
+| **Hatırlatma kur** | Son okutulan ilaç için saat seçme ekranını açar. Hiç ilaç okutulmadıysa “Önce ilacın karekodunu okutun.” der. Bu tuşun yerinde, bir bildirime dokunduğunuzda **Ertele**, bir şey sildikten sonra 30 saniye **Geri al** durur. |
+| **Aldım** | İlacı aldığınızı kaydeder, o günün bekleyen tekrar hatırlatmasını iptal eder. Listede “Bugün alındı, saat 09:05” yazar. |
 | **Tekrar söyle** | Son söylenen cümleyi yeniden okur. |
-| **Sesli komut ver** | Mikrofonu açar ve bir komut dinler (aşağıdaki tabloya bakın). İlk basışta mikrofon izni istenir. |
-| **Hatırlatmalarım** | Kurulu hatırlatmaları okur ve ekranı listeye kaydırır. |
-| **Bugün ilacımı aldım mı?** | Bugünkü “aldım” kayıtlarını okur. |
-| **Feneri aç / kapat** | Telefonun ışığını açar / kapatır. |
-| **Yardım** | O ekrandaki tuşları ve yapılabilecekleri kısaca okur. Ayarlar'da, saat seçme ekranında, not ekranında ve Hatırlatmalarım bölümünde de vardır. |
-| **Ayarlar** | Ayarlar ekranını açar (aşağıda). |
-| **Sil** (listede) | Ekranda “Evet / Hayır” penceresiyle onay alıp hatırlatmayı siler. |
-| **Not ekle / Notu değiştir** (listede) | Hatırlatmanın notunu ekler, değiştirir ya da siler. |
+| **Sesli komut ver** (en altta) | Mikrofonu açar ve bir komut dinler. İlk basışta mikrofon izni istenir. Mikrofon yalnızca bu tuşla açılır. |
 
-Her tuş TalkBack'te adıyla ve ne yaptığıyla okunur.
+**Menü:** Hatırlatmalarım, Bugün ilacımı aldım mı? (uzun listede önce
+sayıları söyler; bir dakika içinde ikinci basış ayrıntıyı okur), Feneri aç /
+kapat, Ayarlar.
+
+**Hatırlatmalarım:** önce özet söylenir (3'ten az hatırlatma varsa hepsi
+hemen okunur). Her hatırlatma tek büyük bir satırdır (“09:00  Coraspin 100
+miligram”); basınca o hatırlatmanın ekranı açılır. En alttaki **Hepsini
+oku** bütün listeyi okur. Silmeden sonra en üstte **Geri al** çıkar.
+
+**Hatırlatma ekranı:** saat, ilaç ve doz, not. **Sil** (önce “Evet / Hayır”
+onayı, sonra 30 saniye Geri al) ve en altta **Not ekle / Notu değiştir**.
+
+Her tuş TalkBack'te adıyla ve ne yaptığıyla, tek parça okunur.
 
 **Dokunarak dinle** (varsayılan açık): TalkBack kapalıyken bir tuşa bir kez
 dokununca tuş çalışmaz, adını ve ne yaptığını söyler (“Hatırlatma kur. Son
 okutulan ilaç için saat seçip her gün hatırlatma kurar. Çalıştırmak için iki
 kez dokunun.”); aynı tuşa bir kez daha dokununca çalışır. TalkBack açıkken
-kendiliğinden devre dışı kalır. Ayarlar'dan kapatılabilir.
+kendiliğinden devre dışı kalır; TalkBack'in kendi “bir dokun: dinle, iki
+kez dokun: çalıştır” hareketleri geçerlidir. Ayarlar'dan kapatılabilir.
 
 ### Ayarlar
 
-| Ayar | Seçenekler (kalın: varsayılan) |
-| --- | --- |
-| Konuşma hızı | Yavaş / **Normal** / Hızlı (seçince örnek cümle okunur) |
-| Yazı boyutu | **Büyük** / Çok büyük |
-| Renk teması | **Siyah üzerine beyaz** / Siyah üzerine sarı |
-| Erteleme süresi | 5 / **10** / 15 dakika (bildirim düğmesi “Ertele (15 dakika)” gibi süreyi yazar) |
-| Titreşim | **Açık** / Kapalı |
-| Dokunarak dinle | **Açık** / Kapalı |
-| Bip sesiyle yönlendirme | **Açık** / Kapalı |
-| Ekrana iki kez dokununca dinle | Açık / **Kapalı** |
+Menü > Ayarlar üç gruptur; her grupta en fazla dört büyük tuş vardır. Değeri
+olan ayarlar tek tuştur, her basışta sonraki seçeneğe geçer (“Konuşma hızı:
+Normal” → “Konuşma hızı: Hızlı”).
 
-“İlk kullanım rehberini tekrar göster” tuşu rehberi yeniden açar. Ayarlar
-telefonda saklanır.
+| Grup | Ayar | Seçenekler (kalın: varsayılan) |
+| --- | --- | --- |
+| Ses ve dokunma | Konuşma hızı | Yavaş / **Normal** / Hızlı (seçince örnek cümle okunur) |
+| Ses ve dokunma | Dokunarak dinle | **Açık** / Kapalı |
+| Ses ve dokunma | Ekrana iki kez dokununca dinle | Açık / **Kapalı** |
+| Ses ve dokunma | Bip sesiyle yönlendirme | **Açık** / Kapalı |
+| Görünüm | Yazı boyutu | **Büyük** / Çok büyük |
+| Görünüm | Renk teması | **Siyah üzerine beyaz** / Siyah üzerine sarı |
+| Hatırlatmalar | Erteleme süresi | 5 / **10** / 15 dakika (bildirim düğmesi “Ertele (15 dakika)” gibi süreyi yazar) |
+| Hatırlatmalar | 10 dakika sonra tekrar hatırlat | **Açık** / Kapalı |
+| Hatırlatmalar | Titreşim | **Açık** / Kapalı |
 
-Sık kullanılan tuşlar (**Hatırlatma kur, Aldım, Tekrar söyle**) durum
-yazısının hemen altında sabit durur; diğerleri altta kaydırılabilir alandadır.
-Telefonun yazı boyutu çok büyükse (ya da ekran küçükse) sık kullanılan tuşlar
-kaydırılabilir alanın en üstüne geçer.
+Ayarlar ekranındaki “İlk kullanım rehberi” tuşu rehberi yeniden açar. Ayarlar
+telefonda saklanır. Hepsi sesle de değiştirilebilir (“daha yavaş konuş”,
+“tekrar hatırlatmayı kapat”, “titreşimi kapat”).
+
+Telefonun yazı boyutu çok büyükse (ya da ekran küçükse) ana ekrandaki tuşlar
+aynı sırayla kaydırılabilir bir alana geçer; “Sesli komut ver” yine en
+sondadır.
 
 ### İlk açılış
 
 1. İlk açılışta **ilk kullanım rehberi** açılır: 5 kısa adım (İlaç okutma,
    Hatırlatma kur, Aldım, Hatırlatmalarım, Yardım), her biri büyük yazıyla
-   gösterilir ve okunur. **İleri**, **Tekrar söyle** ve **Atla** tuşları
-   vardır. Bitince ya da atlanınca bir daha kendiliğinden açılmaz (Ayarlar'dan
-   tekrar açılabilir). Sonraki açılışlarda uygulama yalnızca **“İlaç
+   gösterilir ve okunur. En altta **İleri** (son adımda **Bitir**), ortada
+   **Tekrar söyle**; sol üstteki **Geri** rehberi kapatır. Bitince ya da
+   kapatılınca bir daha kendiliğinden açılmaz (Menü > Ayarlar'dan tekrar
+   açılabilir). Sonraki açılışlarda uygulama yalnızca **“İlaç
    Asistanı hazır.”** der. Soru sormaz, izin istemez, mikrofonu açmaz.
 2. Kamera izni daha önce verildiyse kamera hemen açılır. Verilmediyse ekranın
    üstünde büyük bir **“Kamerayı aç”** düğmesi durur; basınca Android'in izin
@@ -149,16 +182,18 @@ kaydırılabilir alanın en üstüne geçer.
    - Seçili saat ekranın üstünde **büyük rakamlarla** ve altında “sabah /
      öğlen / akşam / gece” yazısıyla durur; her değişiklikte sesli okunur
      (“Akşam 20:00”).
-   - **Hazır saatler:** “Sabah 09:00”, “Öğle 12:00”, “Akşam 20:00”.
-   - **Saat + / Saat –:** saati birer birer değiştirir (23'ten sonra 00).
-   - **Dakika + / Dakika –:** dakikayı 5'er 5'er değiştirir.
-   - İsteğe bağlı **Not ekle:** kendi notunuzu klavyeyle yazın ya da “Notu
-     sesle söyle”ye basıp söyleyin. Not, hatırlatma okunurken ilacın adından
-     sonra olduğu gibi söylenir: “Saat 09:00. Coraspin 100 miligram alma
-     zamanı. Notunuz: mavi kutudaki.” Uygulama nota bir şey eklemez.
-   - **Kaydet** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün 20:00'de.”
-     **Vazgeç** (ya da telefonun geri tuşu) kurmadan
+   - **Hazır saat:** her basışta sıradaki hazır saate geçer: Sabah 09:00,
+     Öğle 12:00, Akşam 20:00.
+   - **Daha erken / Daha geç:** saati 15'er dakika değiştirir.
+   - En alttaki **Kaydet** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün
+     20:00'de.” Sol üstteki **Geri** (ya da telefonun geri tuşu) kurmadan
      döner.
+   - **Not:** kurulan hatırlatmanın ekranından (Menü > Hatırlatmalarım >
+     hatırlatma > Not ekle) ya da sesle (“dokuzdaki hatırlatmaya not ekle”)
+     eklenir. Klavyeyle yazılır ya da “Notu sesle söyle”ye basıp söylenir.
+     Not, hatırlatma okunurken ilacın adından sonra olduğu gibi söylenir:
+     “Saat 09:00. Coraspin 100 miligram alma zamanı. Notunuz: mavi
+     kutudaki.” Uygulama nota bir şey eklemez.
 4. İlk hatırlatmada **bildirim izni** (Android 13+) ve **alarmlar ve
    hatırlatıcılar izni** (Android 12+) neden gerektiği söylenerek istenir.
 5. Sesle kurmak isterseniz: “Sesli komut ver”e basıp **“her gün sabah
@@ -169,8 +204,9 @@ kaydırılabilir alanın en üstüne geçer.
 
 - Bildirimde **“Aldım”** ve **“Ertele (10 dakika)”** düğmeleri vardır
   (süre Ayarlar'da seçilen erteleme süresidir).
-- “Aldım”a basılmazsa **10 ve 20 dakika sonra** tekrar hatırlatılır.
-  “Aldım” denince o günün bekleyen tekrarları iptal edilir.
+- “Aldım”a basılmazsa **10 dakika sonra bir kez daha** hatırlatılır (“İlacınızı
+  aldınız mı?”). Menü > Ayarlar > Hatırlatmalar'daki “10 dakika sonra tekrar
+  hatırlat” ile kapatılabilir. “Aldım” denince o günün tekrarı iptal edilir.
 - “Ertele” seçilen süre kadar (varsayılan 10 dakika) sonra yeniden hatırlatır.
 - Hatırlatmanın notu varsa bildirimde ilacın adından sonra yazar.
 - Bildirime dokunursanız uygulama açılır, **“Saat 09:00. Coraspin 100
@@ -238,9 +274,10 @@ herhangi bir yerine iki kez dokunmak “Sesli komut ver” gibi çalışır.
 - Okunan yazıyı ilaç listesindeki marka adlarıyla karşılaştırır; yazı tanıma
   hatalarına (ör. “0” yerine “O”, bir harf eksik) biraz tolerans gösterir.
   Kutuda doz yazıyorsa (“100 mg”) o dozdaki ürünü seçer.
-- Bir eşleşme bulursa **mutlaka “muhtemelen” diyerek** söyler: “Karekod
-  bulunamadı, kutunun yazısından okuyorum: muhtemelen Coraspin 100 miligram.
-  Bu tahmin kesin değil, mümkünse karekodu okutun.”
+- Bir eşleşme bulursa **mutlaka “muhtemelen” diyerek** söyler: “Kutunun
+  yazısından: muhtemelen Coraspin 100 miligram. Kesin değil, mümkünse
+  karekodu okutun.” Kutuda yalnızca marka okunabildiyse doz uydurulmaz:
+  “… muhtemelen Coraspin; miligram bilgisi okunamadı. …”
 - Emin olamazsa (hiç ya da iki farklı eşit aday) **hiçbir şey söylemez**.
 - Bu tahmin ile hatırlatma kurulmaz ve doğru ilaç kontrolü yapılmaz; bunlar
   için karekod gerekir. Uygulama **hiçbir zaman doz önerisi ya da tıbbi
@@ -254,11 +291,12 @@ herhangi bir yerine iki kez dokunmak “Sesli komut ver” gibi çalışır.
   Kod **ekranın ortasına** ve **kameraya yaklaştıkça** bipler hızlanır
   (park sensörü gibi). Kod okununca bip durur.
 - Uygulama konuşurken ya da sizi dinlerken bip çalmaz.
-- **15 saniye** boyunca hiç kod bulunamazsa: “Kutuyu yavaşça çevirin,
-  karekod genelde kutunun yan yüzündedir.” der. Kod hâlâ bulunamazsa 30
-  saniye sonra bir kez daha söyler, sonra bir kod görene kadar susar.
-- “bip sesini kapat” / “bip sesini aç” diyerek ya da ekrandaki **“Bip sesiyle
-  yönlendirme”** anahtarıyla açıp kapatabilirsiniz.
+- **15 saniye** boyunca hiç kod bulunamazsa: “Kod bulunamadı. Kutuyu biraz
+  uzaklaştırın.” der. Kod hâlâ bulunamazsa 30 saniye sonra “Kutuyu çevirin,
+  kod diğer yüzde olabilir.” der, sonra bir kod görene kadar susar.
+- “bip sesini kapat” / “bip sesini aç” diyerek ya da Menü > Ayarlar > Ses ve
+  dokunma'daki **“Bip sesiyle yönlendirme”** anahtarıyla açıp
+  kapatabilirsiniz.
 
 ### TalkBack ile kullanım
 
@@ -284,24 +322,24 @@ herhangi bir yerine iki kez dokunmak “Sesli komut ver” gibi çalışır.
 
 ### Ekran
 
-Ekran yukarıdan aşağıya dört bölümden oluşur:
+Ana ekran yukarıdan aşağıya:
 
+0. **Üst çubuk:** sol üstte **Menü**, ortada uygulamanın adı, sağ üstte
+   **Yardım**. Diğer ekranlarda sol üstte **Geri** durur.
 1. **Kamera alanı:** kamera açıkken ekran yüksekliğinin sabit %25'ini kaplar
    ve kendi alanının dışına taşmaz. Kamera kapalıyken burada yalnızca büyük
    **“Kamerayı aç”** düğmesi durur.
 2. **Durum kutusu** (kameranın hemen altında): uygulamanın son söylediği
-   cümle burada büyük yazıyla durur. Bu kutu kaydırılan listenin parçası
-   değildir; bu yüzden aşağıda ne kadar hatırlatma olursa olsun kesilmez ve
-   kameranın arkasında kalmaz. Kutu yazının boyu kadar uzar; yazı boyutu
-   çok büyütülmüşse ve cümle çok uzunsa kutunun kendi içinde kaydırılır
-   (kenarda kaydırma çubuğu görünür).
-3. **Sık kullanılan tuşlar:** “Hatırlatma kur”, “Aldım”, “Tekrar söyle”
-   (bildirime dokunulduysa “Aldım”, “Ertele”, “Tekrar söyle”).
-4. **Kaydırılabilir alan:** diğer tuşlar, ayarlar ve **“Hatırlatmalarım”**
-   listesi. Listede ilacın uzun adı yerine kısa, okunur adı görünür
-   (“09:00  Coraspin 100 miligram”); her satırda “Sil” düğmesi vardır.
-   TalkBack satırı “Her gün sabah saat 09:00, Coraspin 100 miligram” diye
-   okur.
+   cümle burada büyük yazıyla durur. Kutu yazının boyu kadar uzar; yazı
+   boyutu çok büyütülmüşse ve cümle çok uzunsa kutunun kendi içinde
+   kaydırılır.
+3. **Büyük tuşlar:** “Hatırlatma kur” (ya da “Ertele” / “Geri al”) ve
+   “Aldım” yan yana, altında “Tekrar söyle”.
+4. **En altta:** “Sesli komut ver”.
+
+Hatırlatmalar Menü > Hatırlatmalarım ekranındadır. Listede ilacın uzun adı
+yerine kısa, okunur adı görünür (“09:00  Coraspin 100 miligram”). TalkBack
+satırı “Her gün sabah saat 09:00, Coraspin 100 miligram” diye okur.
 
 #### Renkler ve okunabilirlik
 
@@ -394,11 +432,12 @@ alır (“akşam sekizde” → 20:00, “gece on birde” → 23:00).
 
 ### Hatırlatma nasıl çalışıyor?
 
-Her hatırlatma için Android'e üç günlük bildirim verilir: tam saatinde, 10
-dakika sonra ve 20 dakika sonra. “Aldım” denince 10 ve 20 dakikalık
-bildirimler o gün için iptal edilip ertesi günden başlayacak şekilde yeniden
-kurulur. Hatırlatmada ilacı ayırt etmek için karekoddaki ürün numarası (GTIN)
-saklanır.
+Her hatırlatma için Android'e iki günlük bildirim verilir: tam saatinde ve
+(ayar açıksa) 10 dakika sonra. “Aldım” denince 10 dakikalık bildirim o gün
+için iptal edilip ertesi günden başlayacak şekilde yeniden kurulur. Eski
+sürümün kurduğu 20 dakikalık bildirim, uygulama açılınca bütün bildirimler
+yeniden kurulurken silinir. Hatırlatmada ilacı ayırt etmek için karekoddaki
+ürün numarası (GTIN) saklanır.
 
 ### İlaç listesi: nereden geliyor, nasıl güncellenir?
 

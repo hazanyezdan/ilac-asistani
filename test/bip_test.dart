@@ -89,11 +89,12 @@ void main() {
       expect(ipucu.ipucuVerilsinMi(sn(615)), isTrue);
     });
 
-    test('istenen ipucu cümlesi', () {
-      expect(
-        AramaIpucu.metin,
-        'Kutuyu yavaşça çevirin, karekod genelde kutunun yan yüzündedir.',
-      );
+    test('önce "uzaklaştırın", sonra "çevirin" denir', () {
+      final ipucu = AramaIpucu()..sifirla(t0);
+      expect(ipucu.ipucuVerilsinMi(sn(15)), isTrue);
+      expect(ipucu.metin, 'Kod bulunamadı. Kutuyu biraz uzaklaştırın.');
+      expect(ipucu.ipucuVerilsinMi(sn(45)), isTrue);
+      expect(ipucu.metin, 'Kutuyu çevirin, kod diğer yüzde olabilir.');
     });
   });
 

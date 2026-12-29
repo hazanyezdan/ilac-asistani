@@ -47,7 +47,10 @@ void main() {
         ),
       );
       expect(s.last, startsWith('Hatırlatma kuruldu. Her gün $saat'));
-      expect(await listedeVar(tester, '$saat  Coraspin'), isTrue);
+      expect(
+        await hatirlatmalardaVar(tester, telefon, '$saat  Coraspin'),
+        isTrue,
+      );
       telefon.dokum.kaydet(ad, '$ad. Sesli komut: "$komut"');
       await uygulamayiKapat(tester);
     }, variant: android);
@@ -71,7 +74,10 @@ void main() {
         telefon.dokum.soylenenler.last,
         startsWith('Saati anlayamadım, hatırlatma kurmadım.'),
       );
-      expect(await listedeVar(tester, 'Hatırlatmalarım (0)'), isTrue);
+      expect(
+        await hatirlatmalardaVar(tester, telefon, 'Hatırlatmalarım (0)'),
+        isTrue,
+      );
       telefon.dokum.kaydet('c5', 'c5. Saat anlaşılmazsa');
       await uygulamayiKapat(tester);
     },

@@ -1,5 +1,7 @@
-/// Ayarlar ekranı: bütün seçenekler büyük tuşlarla, TalkBack ile okunur.
-/// Her değişiklik hemen telefona kaydedilir ve sesli onaylanır.
+/// Ayarlar ekranı. Seçenekler üç gruba ayrılmıştır; her ekranda en fazla
+/// dört büyük tuş vardır. Birkaç seçenekli ayarlar (konuşma hızı gibi) tek
+/// tuştur: her basış sonraki seçeneğe geçer ve yeni değeri söyler. Her
+/// değişiklik hemen telefona kaydedilir.
 library;
 
 import 'package:flutter/material.dart';
@@ -40,6 +42,21 @@ String konusmaHiziOrnegi(KonusmaHizi h) =>
     'Konuşma hızı: ${h.ad}. Bu cümleyi ${h.ad.toLowerCase()} hızda '
     'okuyorum.';
 
+/// Ayar grupları.
+enum AyarGrubu {
+  sesVeDokunma('Ses ve dokunma', Icons.record_voice_over),
+  gorunum('Görünüm', Icons.text_fields),
+  hatirlatmalar('Hatırlatmalar', Icons.alarm);
+
+  const AyarGrubu(this.ad, this.simge);
+  final String ad;
+  final IconData simge;
+}
+
+/// Listede [simdiki]'den sonra gelen seçenek (sondan sonra başa döner).
+T sonraki<T>(List<T> secenekler, T simdiki) =>
+    secenekler[(secenekler.indexOf(simdiki) + 1) % secenekler.length];
+
 class AyarlarSayfasi extends StatefulWidget {
   const AyarlarSayfasi({super.key, required this.eylemler});
 
@@ -56,31 +73,97 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _e.soyle(
-          'Ayarlar ekranı. Seçenekleri duymak için Yardım tuşuna basın.',
-        );
-      }
+      if (mounted) _e.soyle('Ayarlar ekranı.');
     });
   }
 
-  Future<void> _hiz(AyarlarModeli m, KonusmaHizi h) async {
+  Future<void> _grubuAc(AyarGrubu g) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AyarGrubuSayfasi(grup: g, eylemler: _e),
+      ),
+    );
+    if (mounted) await _e.soyle('Ayarlar ekranı.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const bosluk = SizedBox(height: 12);
+    return EkranIskeleti(
+      baslik: 'Ayarlar',
+      geriIpucu: 'Ana ekrana döner',
+      yardim: YardimDugmesi(ekran: YardimEkrani.ayarlar, soyle: _e.soyle),
+      govde: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (final g in AyarGrubu.values) ...[
+            BuyukDugme(
+              yazi: g.ad,
+              ipucu: '${g.ad} ayarlarını açar',
+              simge: g.simge,
+              onPressed: () => _grubuAc(g),
+            ),
+            bosluk,
+          ],
+          BuyukDugme(
+            yazi: 'İlk kullanım rehberi',
+            ipucu: 'Tuşları ve temel işlemleri tanıtan rehberi açar',
+            simge: Icons.school,
+            onPressed: _e.rehberiGoster,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bir ayar grubunun ekranı (en fazla dört ayar).
+class AyarGrubuSayfasi extends StatefulWidget {
+  const AyarGrubuSayfasi({
+    super.key,
+    required this.grup,
+    required this.eylemler,
+  });
+
+  final AyarGrubu grup;
+  final AyarEylemleri eylemler;
+
+  @override
+  State<AyarGrubuSayfasi> createState() => _AyarGrubuSayfasiState();
+}
+
+class _AyarGrubuSayfasiState extends State<AyarGrubuSayfasi> {
+  AyarEylemleri get _e => widget.eylemler;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _e.soyle('${widget.grup.ad} ayarları.');
+    });
+  }
+
+  Future<void> _hiz(AyarlarModeli m) async {
+    final h = sonraki(KonusmaHizi.values, m.konusmaHizi);
     await m.konusmaHiziSec(h);
     await _e.konusmaHiziUygula(h);
     await _e.soyle(konusmaHiziOrnegi(h));
   }
 
-  Future<void> _yazi(AyarlarModeli m, YaziBoyutuSecimi b) async {
+  Future<void> _yazi(AyarlarModeli m) async {
+    final b = sonraki(YaziBoyutuSecimi.values, m.yaziBoyutu);
     await m.yaziBoyutuSec(b);
     await _e.soyle('Yazı boyutu: ${b.ad}.');
   }
 
-  Future<void> _renk(AyarlarModeli m, RenkTemasi t) async {
+  Future<void> _renk(AyarlarModeli m) async {
+    final t = sonraki(RenkTemasi.values, m.renkTemasi);
     await m.renkTemasiSec(t);
     await _e.soyle('Renk teması: ${t.ad}.');
   }
 
-  Future<void> _erteleme(AyarlarModeli m, int dakika) async {
+  Future<void> _erteleme(AyarlarModeli m) async {
+    final dakika = sonraki(ertelemeSecenekleri, m.ertelemeDakikasi);
     await m.ertelemeSec(dakika);
     // Bildirimdeki "Ertele (… dakika)" düğmesinin yazısı da değişsin.
     await _e.bildirimleriYenidenKur();
@@ -88,6 +171,12 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
       'Erteleme süresi: $dakika dakika. Ertele tuşu $dakika dakika sonra '
       'yeniden hatırlatır.',
     );
+  }
+
+  Future<void> _tekrar(AyarlarModeli m, bool acik) async {
+    await m.tekrarHatirlatmaAyarla(acik);
+    await _e.bildirimleriYenidenKur();
+    await _e.soyle(tekrarHatirlatmaCumlesi(acik));
   }
 
   Future<void> _titresim(AyarlarModeli m, bool acik) async {
@@ -109,134 +198,124 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
     );
   }
 
+  List<Widget> _ayarlar(AyarlarModeli m) {
+    final talkBack =
+        DokunarakDinleKapsami.oku(context)?.ekranOkuyucuAcik() ?? false;
+    switch (widget.grup) {
+      case AyarGrubu.sesVeDokunma:
+        return [
+          DegerDugmesi(
+            ad: 'Konuşma hızı',
+            deger: m.konusmaHizi.ad,
+            ipucu: 'Basınca sonraki hıza geçer: yavaş, normal, hızlı',
+            simge: Icons.speed,
+            onPressed: () => _hiz(m),
+          ),
+          AyarAnahtari(
+            baslik: 'Dokunarak dinle',
+            aciklama: talkBack
+                ? 'TalkBack açık olduğu için şu an kullanılmıyor; TalkBack '
+                      'aynı işi yapar.'
+                : 'Açıksa tuşa bir kez dokununca adını söyler, iki kez '
+                      'dokununca çalışır.',
+            acik: m.dokunarakDinle,
+            onChanged: (acik) => _dokunarak(m, acik),
+          ),
+          AyarAnahtari(
+            baslik: 'Ekrana iki kez dokununca dinle',
+            aciklama:
+                'Açıksa ana ekranın boş bir yerine iki kez dokununca mikrofon '
+                'açılır. Dokunarak dinle açıkken çalışmaz.',
+            acik: _e.ikiKezDokunma(),
+            onChanged: (acik) async {
+              await _e.ikiKezDokunmaAyarla(acik);
+              if (mounted) setState(() {});
+            },
+          ),
+          AyarAnahtari(
+            baslik: 'Bip sesiyle yönlendirme',
+            aciklama:
+                'Kod kamerada görünüp okunamadığında bip çalar; kod ortaya ve '
+                'yakına geldikçe bip hızlanır.',
+            acik: _e.bipAcik(),
+            onChanged: (acik) async {
+              await _e.bipAyarla(acik);
+              if (mounted) setState(() {});
+            },
+          ),
+        ];
+      case AyarGrubu.gorunum:
+        return [
+          DegerDugmesi(
+            ad: 'Yazı boyutu',
+            deger: m.yaziBoyutu.ad,
+            ipucu: 'Basınca sonraki yazı boyutuna geçer',
+            simge: Icons.format_size,
+            onPressed: () => _yazi(m),
+          ),
+          DegerDugmesi(
+            ad: 'Renk teması',
+            deger: m.renkTemasi.ad,
+            ipucu: 'Basınca sonraki renk temasına geçer',
+            simge: Icons.palette,
+            onPressed: () => _renk(m),
+          ),
+        ];
+      case AyarGrubu.hatirlatmalar:
+        return [
+          DegerDugmesi(
+            ad: 'Erteleme süresi',
+            deger: '${m.ertelemeDakikasi} dakika',
+            ipucu: 'Basınca sonraki süreye geçer: 5, 10 ya da 15 dakika',
+            simge: Icons.snooze,
+            onPressed: () => _erteleme(m),
+          ),
+          AyarAnahtari(
+            baslik: '10 dakika sonra tekrar hatırlat',
+            aciklama:
+                'Açıksa, Aldım denmezse 10 dakika sonra bir kez daha '
+                'hatırlatır.',
+            acik: m.tekrarHatirlatma,
+            onChanged: (acik) => _tekrar(m, acik),
+          ),
+          AyarAnahtari(
+            baslik: 'Titreşim',
+            aciklama:
+                'Kod okununca kısa, işlem başarılı olunca iki kısa, uyarıda '
+                'tek uzun titreşim.',
+            acik: m.titresimAcik,
+            onChanged: (acik) => _titresim(m, acik),
+          ),
+        ];
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = AyarKapsami.of(context);
-    final talkBack =
-        DokunarakDinleKapsami.oku(context)?.ekranOkuyucuAcik() ?? false;
-    const bosluk = SizedBox(height: 12);
-    const bolumArasi = SizedBox(height: 24);
-    return Scaffold(
-      appBar: AppBar(
-        leading: const GeriTusu(ipucu: 'Ana ekrana döner'),
-        title: const Text('Ayarlar'),
+    return EkranIskeleti(
+      baslik: widget.grup.ad,
+      geriIpucu: 'Ayarlar ekranına döner',
+      yardim: YardimDugmesi(
+        ekran: switch (widget.grup) {
+          AyarGrubu.sesVeDokunma => YardimEkrani.sesAyarlari,
+          AyarGrubu.gorunum => YardimEkrani.gorunumAyarlari,
+          AyarGrubu.hatirlatmalar => YardimEkrani.hatirlatmaAyarlari,
+        },
+        soyle: _e.soyle,
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            YardimDugmesi(ekran: YardimEkrani.ayarlar, soyle: _e.soyle),
-            bolumArasi,
-            const BolumBasligi('Konuşma hızı'),
-            bosluk,
-            for (final h in KonusmaHizi.values) ...[
-              SecenekDugmesi(
-                yazi: h.ad,
-                ipucu: 'Uygulamanın konuşma hızını ${h.ad.toLowerCase()} yapar',
-                secili: m.konusmaHizi == h,
-                onPressed: () => _hiz(m, h),
-              ),
-              bosluk,
-            ],
-            bolumArasi,
-            const BolumBasligi('Yazı boyutu'),
-            bosluk,
-            for (final b in YaziBoyutuSecimi.values) ...[
-              SecenekDugmesi(
-                yazi: b.ad,
-                ipucu: 'Yazıları ${b.ad.toLowerCase()} gösterir',
-                secili: m.yaziBoyutu == b,
-                onPressed: () => _yazi(m, b),
-              ),
-              bosluk,
-            ],
-            bolumArasi,
-            const BolumBasligi('Renk teması'),
-            bosluk,
-            for (final t in RenkTemasi.values) ...[
-              SecenekDugmesi(
-                yazi: t.ad,
-                ipucu: 'Ekran renklerini ${t.ad.toLowerCase()} yapar',
-                secili: m.renkTemasi == t,
-                onPressed: () => _renk(m, t),
-              ),
-              bosluk,
-            ],
-            bolumArasi,
-            const BolumBasligi('Erteleme süresi'),
-            bosluk,
-            for (final d in ertelemeSecenekleri) ...[
-              SecenekDugmesi(
-                yazi: '$d dakika',
-                ipucu: 'Ertele tuşu $d dakika sonra yeniden hatırlatır',
-                secili: m.ertelemeDakikasi == d,
-                onPressed: () => _erteleme(m, d),
-              ),
-              bosluk,
-            ],
-            bolumArasi,
-            const BolumBasligi('Diğer ayarlar'),
-            bosluk,
-            AyarAnahtari(
-              baslik: 'Titreşim',
-              aciklama:
-                  'Kod okununca kısa, işlem başarılı olunca iki kısa, uyarıda '
-                  'tek uzun titreşim.',
-              acik: m.titresimAcik,
-              onChanged: (acik) => _titresim(m, acik),
-            ),
-            bosluk,
-            AyarAnahtari(
-              baslik: 'Dokunarak dinle',
-              aciklama: talkBack
-                  ? 'TalkBack açık olduğu için şu an kullanılmıyor; TalkBack '
-                        'aynı işi yapar.'
-                  : 'Açıksa tuşa bir kez dokununca adını söyler, iki kez '
-                        'dokununca çalışır.',
-              acik: m.dokunarakDinle,
-              onChanged: (acik) => _dokunarak(m, acik),
-            ),
-            bosluk,
-            AyarAnahtari(
-              baslik: 'Bip sesiyle yönlendirme',
-              aciklama:
-                  'Kod görünüp okunamadığında bip çalar; kod yaklaştıkça '
-                  'hızlanır.',
-              acik: _e.bipAcik(),
-              onChanged: (acik) async {
-                await _e.bipAyarla(acik);
-                if (mounted) setState(() {});
-              },
-            ),
-            bosluk,
-            AyarAnahtari(
-              baslik: 'Ekrana iki kez dokununca dinle',
-              aciklama:
-                  'Açıksa ana ekranın boş bir yerine iki kez dokununca mikrofon '
-                  'açılır. Dokunarak dinle açıkken çalışmaz.',
-              acik: _e.ikiKezDokunma(),
-              onChanged: (acik) async {
-                await _e.ikiKezDokunmaAyarla(acik);
-                if (mounted) setState(() {});
-              },
-            ),
-            bolumArasi,
-            BuyukDugme(
-              yazi: 'İlk kullanım rehberini tekrar göster',
-              ipucu: 'Tuşları ve temel işlemleri tanıtan rehberi açar',
-              simge: Icons.school,
-              onPressed: _e.rehberiGoster,
-            ),
-            bosluk,
-            BuyukDugme(
-              yazi: 'Geri dön',
-              ipucu: 'Ana ekrana döner',
-              simge: Icons.arrow_back,
-              onPressed: () => Navigator.pop(context),
-            ),
-          ],
-        ),
+      govde: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (final a in _ayarlar(m)) ...[a, const SizedBox(height: 12)],
+        ],
       ),
     );
   }
 }
+
+/// "10 dakika sonra tekrar hatırlat" ayarı değişince söylenen cümle.
+String tekrarHatirlatmaCumlesi(bool acik) => acik
+    ? 'Tekrar hatırlatma açıldı. Aldım denmezse 10 dakika sonra bir kez daha '
+          'hatırlatırım.'
+    : 'Tekrar hatırlatma kapatıldı.';

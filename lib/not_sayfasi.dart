@@ -12,7 +12,7 @@ import 'dugmeler.dart';
 import 'tema.dart';
 import 'yardim.dart';
 
-/// Not ekranının sonucu: [kaydedildi] `false` ise (Vazgeç ya da geri)
+/// Not ekranının sonucu: [kaydedildi] `false` ise (Geri tuşu)
 /// hiçbir şey değişmez; `true` ise [not] yeni nottur (`null` = not silindi).
 typedef NotSonucu = ({bool kaydedildi, String? not});
 
@@ -48,7 +48,7 @@ class _NotSayfasiState extends State<NotSayfasi> {
     final ad = widget.ilacAdi;
     final mevcut = widget.baslangic;
     widget.soyle(
-      '${ad == null ? '' : '$ad için '}not ekranı. '
+      'Not ekranı${ad == null ? '' : ', $ad'}. '
       '${mevcut == null ? '' : 'Şu anki notunuz: $mevcut. '}'
       'Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz.',
     );
@@ -86,92 +86,82 @@ class _NotSayfasiState extends State<NotSayfasi> {
   @override
   Widget build(BuildContext context) {
     const bosluk = SizedBox(height: 12);
-    return Scaffold(
-      appBar: AppBar(leading: const GeriTusu(), title: const Text('Not')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (widget.ilacAdi != null) ...[
-              Text(
-                widget.ilacAdi!,
-                style: TextStyle(
-                  fontSize: YaziBoyutu.buyuk,
-                  fontWeight: FontWeight.bold,
-                  color: Renkler.yazi,
-                ),
-              ),
-              bosluk,
-            ],
-            TextField(
-              controller: _yazi,
-              maxLength: Hatirlatma.notSiniri,
-              minLines: 2,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              style: TextStyle(fontSize: YaziBoyutu.buyuk, color: Renkler.yazi),
-              decoration: InputDecoration(
-                labelText: 'Notunuz',
-                hintText: 'Örneğin: mavi kutudaki',
-                labelStyle: TextStyle(
-                  fontSize: YaziBoyutu.normal,
-                  color: Renkler.uyari,
-                ),
-                hintStyle: TextStyle(
-                  fontSize: YaziBoyutu.normal,
-                  color: Renkler.ikincilYazi,
-                ),
-                counterStyle: TextStyle(
-                  fontSize: YaziBoyutu.normal,
-                  color: Renkler.ikincilYazi,
-                ),
-                filled: true,
-                fillColor: Renkler.yuzey,
-                enabledBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: Renkler.vurgu, width: 3),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: Renkler.uyari, width: 3),
-                ),
+    return EkranIskeleti(
+      baslik: 'Not',
+      geriIpucu: 'Notu değiştirmeden geri döner',
+      yardim: YardimDugmesi(ekran: YardimEkrani.not, soyle: widget.soyle),
+      altIslem: BuyukDugme(
+        yazi: 'Kaydet',
+        ipucu: 'Notu saklar ve geri döner',
+        simge: Icons.check_circle,
+        onPressed: _kaydet,
+      ),
+      govde: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (widget.ilacAdi != null) ...[
+            Text(
+              widget.ilacAdi!,
+              style: TextStyle(
+                fontSize: YaziBoyutu.buyuk,
+                fontWeight: FontWeight.bold,
+                color: Renkler.yazi,
               ),
             ),
             bosluk,
-            BuyukDugme(
-              yazi: _dinleniyor ? 'Dinliyorum...' : 'Notu sesle söyle',
-              ipucu: 'Mikrofonu açar; söylediğiniz not kutuya yazılır',
-              simge: Icons.mic,
-              onPressed: _dinleniyor ? null : _sesle,
-            ),
-            bosluk,
-            BuyukDugme(
-              yazi: 'Kaydet',
-              ipucu: 'Notu saklar ve geri döner',
-              simge: Icons.check_circle,
-              onPressed: _kaydet,
-            ),
-            bosluk,
-            if (widget.baslangic != null) ...[
-              BuyukDugme(
-                yazi: 'Notu sil',
-                ipucu: 'Notu kaldırır ve geri döner',
-                simge: Icons.delete,
-                onPressed: () => Navigator.pop<NotSonucu>(context, (
-                  kaydedildi: true,
-                  not: null,
-                )),
-              ),
-              bosluk,
-            ],
-            BuyukDugme(
-              yazi: 'Vazgeç',
-              ipucu: 'Notu değiştirmeden geri döner',
-              simge: Icons.close,
-              onPressed: () => Navigator.pop(context),
-            ),
-            bosluk,
-            YardimDugmesi(ekran: YardimEkrani.not, soyle: widget.soyle),
           ],
-        ),
+          TextField(
+            controller: _yazi,
+            maxLength: Hatirlatma.notSiniri,
+            minLines: 2,
+            maxLines: 5,
+            textCapitalization: TextCapitalization.sentences,
+            style: TextStyle(fontSize: YaziBoyutu.buyuk, color: Renkler.yazi),
+            decoration: InputDecoration(
+              labelText: 'Notunuz',
+              hintText: 'Örneğin: mavi kutudaki',
+              labelStyle: TextStyle(
+                fontSize: YaziBoyutu.normal,
+                color: Renkler.uyari,
+              ),
+              hintStyle: TextStyle(
+                fontSize: YaziBoyutu.normal,
+                color: Renkler.ikincilYazi,
+              ),
+              counterStyle: TextStyle(
+                fontSize: YaziBoyutu.normal,
+                color: Renkler.ikincilYazi,
+              ),
+              filled: true,
+              fillColor: Renkler.yuzey,
+              enabledBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: Renkler.vurgu, width: 3),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: Renkler.uyari, width: 3),
+              ),
+            ),
+          ),
+          bosluk,
+          BuyukDugme(
+            yazi: _dinleniyor ? 'Dinliyorum...' : 'Notu sesle söyle',
+            ipucu: 'Mikrofonu açar; söylediğiniz not kutuya yazılır',
+            simge: Icons.mic,
+            onPressed: _dinleniyor ? null : _sesle,
+          ),
+          if (widget.baslangic != null) ...[
+            bosluk,
+            BuyukDugme(
+              yazi: 'Notu sil',
+              ipucu: 'Sorduktan sonra notu kaldırır; kısa süre geri alınabilir',
+              simge: Icons.delete,
+              onPressed: () => Navigator.pop<NotSonucu>(context, (
+                kaydedildi: true,
+                not: null,
+              )),
+            ),
+          ],
+        ],
       ),
     );
   }

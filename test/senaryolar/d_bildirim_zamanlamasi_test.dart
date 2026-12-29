@@ -28,7 +28,7 @@ void main() {
     }
   }
 
-  testWidgets('d1: kurulan saatte, 10 ve 20 dakika sonra bildirim', (
+  testWidgets('d1: kurulan saatte ve 10 dakika sonra (bir kez) bildirim', (
     tester,
   ) async {
     telefon = SahteTelefon(kameraIzni: true);
@@ -40,19 +40,20 @@ void main() {
       'Coraspin kutusunu okuttu',
     );
     await bas(tester, telefon, 'Hatırlatma kur');
-    await bas(tester, telefon, 'Akşam 20:00');
+    await bas(tester, telefon, 'Hazır saat');
+    await bas(tester, telefon, 'Hazır saat');
     await bas(tester, telefon, 'Kaydet', saniye: 3);
 
     final ana = telefon.bildirimler.values.firstWhere((b) => b.id % 10 == 0);
     final id = ana.id ~/ 10;
     final tekrar1 = telefon.bildirimler[id * 10 + 1]!;
-    final tekrar2 = telefon.bildirimler[id * 10 + 2]!;
     bildirimleriYaz(telefon, id);
     expect(ana.saat, '20:00');
     expect(ana.baslik, 'İlaç zamanı');
     expect(ana.metin, 'Saat 20:00. Coraspin 100 miligram alma zamanı.');
     expect(tekrar1.saat, '20:10');
-    expect(tekrar2.saat, '20:20');
+    // "Aldım" denmezse yalnızca bir kez, 10 dakika sonra tekrar hatırlatılır.
+    expect(telefon.bildirimler[id * 10 + 2], isNull);
     expect(tekrar1.baslik, 'İlacınızı aldınız mı?');
     // Bugün 20:00 geçmediyse bugüne, geçtiyse yarına kurulur.
     final simdi = simdiTr();
@@ -90,10 +91,33 @@ void main() {
 
     final yarin = tarihYaz(simdi.add(const Duration(days: 1)));
     expect(telefon.bildirimler[id * 10 + 1]!.tarih, yarin);
-    expect(telefon.bildirimler[id * 10 + 2]!.tarih, yarin);
+    expect(telefon.bildirimler[id * 10 + 2], isNull);
     expect(telefon.dokum.soylenenler.last, startsWith('Kaydedildi.'));
     expect(find.text('Ertele'), findsNothing);
     telefon.dokum.kaydet('d2', 'd2. "Aldım" sonrası tekrarların iptali');
+    await uygulamayiKapat(tester);
+  }, variant: android);
+
+  testWidgets('d5: "10 dakika sonra tekrar hatırlat" kapatılınca tekrar '
+      'bildirimi kurulmaz, açılınca geri gelir', (tester) async {
+    final id = await tester.runAsync(() => hatirlatmaEkle(saat: 20, dakika: 0));
+    telefon = SahteTelefon();
+    await uygulamayiAc(tester, telefon);
+    expect(telefon.bildirimler[id! * 10 + 1]?.saat, '20:10');
+    await menudenSec(tester, telefon, 'Ayarlar');
+    await bas(tester, telefon, 'Hatırlatmalar');
+    await bas(tester, telefon, '10 dakika sonra tekrar hatırlat', saniye: 3);
+    expect(telefon.dokum.soylenenler.last, 'Tekrar hatırlatma kapatıldı.');
+    expect(telefon.bildirimler[id * 10 + 1], isNull);
+    expect(telefon.bildirimler[id * 10]?.saat, '20:00');
+    bildirimleriYaz(telefon, id);
+    await bas(tester, telefon, '10 dakika sonra tekrar hatırlat', saniye: 3);
+    expect(
+      telefon.dokum.soylenenler.last,
+      startsWith('Tekrar hatırlatma açıldı.'),
+    );
+    expect(telefon.bildirimler[id * 10 + 1]?.saat, '20:10');
+    telefon.dokum.kaydet('d5', 'd5. Tekrar hatırlatma ayarı');
     await uygulamayiKapat(tester);
   }, variant: android);
 

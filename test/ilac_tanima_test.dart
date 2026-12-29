@@ -48,6 +48,23 @@ void main() {
       expect(kisaAd('%5 DEKSTROZ COZELTISI'), 'Yüzde 5 dekstroz cozeltisi');
     });
 
+    test('ünite (I.U., IU, MIU, ÜNİTE) dozları da söylenir', () {
+      // Önceden bu adlarda doz düşüyor, yalnızca marka okunuyordu.
+      expect(
+        kisaAd('ORNEKVIT 50.000 I.U. YUMUSAK KAPSUL (8 KAPSUL)'),
+        'Ornekvit 50.000 ünite',
+      );
+      expect(kisaAd('ORNEKFERON 3 MIU 10 TABLET'), 'Ornekferon 3 milyon ünite');
+      expect(
+        kisaAd('ORNEKTOKS 100 UNITE ENJEKSIYONLUK'),
+        'Ornektoks 100 ünite',
+      );
+      expect(
+        kisaAd('ORNEKVIT-3 50.000 IU/15 ML'),
+        'Ornekvit-3 50.000 ünite ve 15 mililitre',
+      );
+    });
+
     test('gerçek listedeki biçimle istenen örnek', () {
       expect(
         kisaAd('CORASPIN 100 MG 30 ENTERIK KAPLI TABLET'),
@@ -224,11 +241,14 @@ void main() {
       );
     });
 
-    test('doz okunamazsa yalnızca marka söylenir', () {
+    test('doz okunamazsa marka söylenir ve miligramın okunamadığı da', () {
       final e = yazidanIlacBul('ORNEKSPIRIN enterik tablet', indeks)!;
       expect(e.ad, isNull);
       expect(e.okunacakAd, 'Ornekspirin');
-      expect(e.cumle, contains('muhtemelen Ornekspirin.'));
+      expect(
+        e.cumle,
+        contains('muhtemelen Ornekspirin; miligram bilgisi okunamadı.'),
+      );
     });
 
     test('harf yerine okunan rakamlar düzeltilir (0→O, 1→I)', () {

@@ -102,13 +102,14 @@ void main() {
     final saat =
         '${simdi.hour.toString().padLeft(2, '0')}:'
         '${simdi.minute.toString().padLeft(2, '0')}';
+    await menudenSec(tester, telefon, 'Hatırlatmalarım');
     expect(await listedeVar(tester, 'Bugün alındı, saat '), isTrue);
     expect(
       find.bySemanticsLabel(RegExp('Bugün alındı, saat $saat')),
       findsOneWidget,
     );
     telefon.dokum.olay('listede "Bugün alındı, saat $saat" yazıyor');
-    await bas(tester, telefon, 'Hatırlatmalarım');
+    // Hatırlatmalarım ekranı açılınca liste okunur.
     expect(
       telefon.dokum.soylenenler.last,
       contains('Coraspin 100 miligram. Bugün alındı, saat $saat.'),

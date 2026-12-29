@@ -112,12 +112,16 @@ class BuyukDugme extends StatelessWidget {
       aciklama: ipucu,
       eylem: onPressed,
     );
+    // TalkBack tuşu tek parça okusun: adı, ipucu ve durumu tek düğümde.
+    // (Önceden ad verilmeyen tuşlarda dış düğüm adsız kalıyor, ad içteki
+    // ayrı bir düğümde okunuyordu.)
+    final ad = anlam ?? yazi;
     return Semantics(
-      label: anlam == null ? null : (etkin ? anlam : '$anlam (kullanılamıyor)'),
-      excludeSemantics: anlam != null,
+      label: etkin ? ad : '$ad (kullanılamıyor)',
+      excludeSemantics: true,
       button: true,
       enabled: etkin,
-      onTap: anlam == null ? null : eylem,
+      onTap: eylem,
       hint: ipucu,
       child: ElevatedButton(
         onPressed: eylem,
@@ -231,63 +235,66 @@ class AyarAnahtari extends StatelessWidget {
   }
 }
 
-/// Birkaç seçenekten biri (ör. konuşma hızı: Yavaş / Normal / Hızlı).
-/// Seçili olan yalnızca renkle değil "Seçili" yazısı ve simgesiyle de
-/// belirtilir; TalkBack "seçili" diye okur.
-class SecenekDugmesi extends StatelessWidget {
-  const SecenekDugmesi({
+/// Uygulama çubuğunun köşesindeki tuş: simge ve kısa yazı ("Geri",
+/// "Yardım", "Menü"). Her ekranda aynı köşede durur: Geri (ya da ana
+/// ekranda Menü) sol üstte, Yardım sağ üstte. "Dokunarak dinle" kuralına uyar.
+class KoseTusu extends StatelessWidget {
+  const KoseTusu({
     super.key,
     required this.yazi,
     required this.ipucu,
-    required this.secili,
+    required this.simge,
     required this.onPressed,
   });
 
   final String yazi;
   final String ipucu;
-  final bool secili;
+  final IconData simge;
   final VoidCallback onPressed;
+
+  /// Köşe tuşlarının genişliği (yazı büyütülse de çubuğa sığar).
+  static const double genislik = 120;
 
   @override
   Widget build(BuildContext context) {
     final eylem = dokunmaSar(
       context,
-      ad: secili ? '$yazi, seçili' : yazi,
+      ad: yazi,
       aciklama: ipucu,
       eylem: onPressed,
     );
-    final yaziRengi = secili ? Renkler.vurguUstuYazi : Renkler.yazi;
     return Semantics(
       button: true,
-      selected: secili,
-      inMutuallyExclusiveGroup: true,
-      label: secili ? '$yazi, seçili' : yazi,
+      label: yazi,
       hint: ipucu,
       excludeSemantics: true,
       onTap: eylem,
-      child: ElevatedButton(
-        onPressed: eylem,
-        style: ElevatedButton.styleFrom(
-          minimumSize: const Size.fromHeight(enKucukDugmeYuksekligi),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          backgroundColor: secili ? Renkler.vurgu : Renkler.yuzey,
-          foregroundColor: yaziRengi,
-          side: BorderSide(color: Renkler.vurgu, width: 3),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+      // Genişlik sabittir: yazı büyütülünce küçülerek sığar, başlığı itmez.
+      child: SizedBox(
+        width: genislik,
+        height: kToolbarHeight,
+        child: TextButton(
+          onPressed: eylem,
+          style: TextButton.styleFrom(
+            foregroundColor: Renkler.yazi,
+            minimumSize: const Size(genislik, kToolbarHeight),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
           ),
-        ),
-        child: SimgeliYazi(
-          simge: secili ? Icons.radio_button_checked : Icons.radio_button_off,
-          yazi: secili ? '$yazi (seçili)' : yazi,
-          renk: yaziRengi,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SimgeliYazi(
+              simge: simge,
+              yazi: yazi,
+              boyut: YaziBoyutu.normal,
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Uygulama çubuğundaki geri tuşu; "Dokunarak dinle" kuralına uyar.
+/// Uygulama çubuğunun sol üst köşesindeki geri tuşu.
 class GeriTusu extends StatelessWidget {
   const GeriTusu({super.key, this.ipucu = 'Önceki ekrana döner'});
 
@@ -295,15 +302,101 @@ class GeriTusu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      icon: const Icon(Icons.arrow_back),
-      iconSize: 32,
-      tooltip: 'Geri',
-      onPressed: dokunmaSar(
-        context,
-        ad: 'Geri',
-        aciklama: ipucu,
-        eylem: () => Navigator.maybePop(context),
+    return KoseTusu(
+      yazi: 'Geri',
+      ipucu: ipucu,
+      simge: Icons.arrow_back,
+      onPressed: () => Navigator.maybePop(context),
+    );
+  }
+}
+
+/// Değeri sırayla değişen ayar tuşu ("Konuşma hızı: Normal"). Her basışta
+/// sonraki seçeneğe geçer; yeni değer hem yazıda görünür hem söylenir.
+/// Seçenek başına ayrı tuş yerine tek tuş: ekran kalabalıklaşmaz.
+class DegerDugmesi extends StatelessWidget {
+  const DegerDugmesi({
+    super.key,
+    required this.ad,
+    required this.deger,
+    required this.ipucu,
+    required this.simge,
+    required this.onPressed,
+  });
+
+  final String ad;
+  final String deger;
+  final String ipucu;
+  final IconData simge;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return BuyukDugme(
+      yazi: '$ad: $deger',
+      ipucu: ipucu,
+      simge: simge,
+      onPressed: onPressed,
+    );
+  }
+}
+
+/// Bütün ekranların ortak iskeleti. Tuşların yeri her ekranda aynıdır:
+/// sol üst köşede Geri (ana ekranda Menü), sağ üst köşede Yardım,
+/// ekranın ana işlemi en altta, kaydırılmayan sabit bir alanda. Ortadaki
+/// içerik gerekirse kaydırılır. Büyük tuş sayısı en fazla dörttür.
+class EkranIskeleti extends StatelessWidget {
+  const EkranIskeleti({
+    super.key,
+    required this.baslik,
+    required this.govde,
+    this.solKose,
+    this.yardim,
+    this.altIslem,
+    this.geriIpucu = 'Önceki ekrana döner',
+  });
+
+  final String baslik;
+  final Widget govde;
+
+  /// Verilmezse "Geri" tuşu.
+  final Widget? solKose;
+
+  /// Sağ üst köşedeki "Yardım" tuşu.
+  final Widget? yardim;
+
+  /// En alttaki sabit ana işlem tuşu.
+  final Widget? altIslem;
+  final String geriIpucu;
+
+  @override
+  Widget build(BuildContext context) {
+    final alt = altIslem;
+    return Scaffold(
+      appBar: AppBar(
+        leadingWidth: KoseTusu.genislik,
+        leading: solKose ?? GeriTusu(ipucu: geriIpucu),
+        automaticallyImplyLeading: false,
+        title: Semantics(header: true, child: Text(baslik)),
+        actions: [?yardim],
+      ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: govde),
+            if (alt != null)
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: Renkler.vurgu, width: 3),
+                  ),
+                ),
+                child: alt,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -331,8 +424,8 @@ class BolumBasligi extends StatelessWidget {
   }
 }
 
-/// Bulunduğu ekranın tuşlarını ve yapılabilecekleri kısaca okuyan büyük
-/// "Yardım" tuşu.
+/// Bulunduğu ekranın tuşlarını ve yapılabilecekleri kısaca okuyan "Yardım"
+/// tuşu. Her ekranda sağ üst köşededir.
 class YardimDugmesi extends StatelessWidget {
   const YardimDugmesi({
     super.key,
@@ -347,7 +440,7 @@ class YardimDugmesi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BuyukDugme(
+    return KoseTusu(
       yazi: yazi,
       ipucu: 'Bu ekrandaki tuşları ve yapılabilecekleri anlatır',
       simge: Icons.help,

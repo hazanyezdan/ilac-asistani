@@ -9,8 +9,8 @@ import 'dugmeler.dart';
 import 'tema.dart';
 import 'yardim.dart';
 
-/// Rehber bitince `true` ("Bitir"), atlanınca `false` döner. Geri tuşuyla
-/// çıkılırsa `null` döner; bu da atlanmış sayılır.
+/// Rehber bitince `true` ("Bitir") döner. Sol üstteki Geri tuşuyla
+/// çıkılırsa `null` döner; bu, rehberin atlandığı anlamına gelir.
 class RehberSayfasi extends StatefulWidget {
   const RehberSayfasi({super.key, required this.soyle});
 
@@ -35,7 +35,7 @@ class _RehberSayfasiState extends State<RehberSayfasi> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.soyle(_metin);
+      if (mounted) widget.soyle('İlk kullanım rehberi. $_metin');
     });
   }
 
@@ -51,62 +51,50 @@ class _RehberSayfasiState extends State<RehberSayfasi> {
   @override
   Widget build(BuildContext context) {
     final adim = rehberAdimlari[_sira];
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('İlk kullanım rehberi'),
-        automaticallyImplyLeading: false,
+    return EkranIskeleti(
+      baslik: 'İlk kullanım rehberi',
+      geriIpucu: 'Rehberi kapatır. Ayarlar ekranından tekrar açılabilir',
+      altIslem: BuyukDugme(
+        yazi: _sonAdim ? 'Bitir' : 'İleri',
+        ipucu: _sonAdim
+            ? 'Rehberi bitirir ve ana ekrana döner'
+            : 'Sonraki adıma geçer',
+        simge: _sonAdim ? Icons.check_circle : Icons.arrow_forward,
+        onPressed: _ileri,
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              'Adım ${_sira + 1} / ${rehberAdimlari.length}',
+      govde: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            'Adım ${_sira + 1} / ${rehberAdimlari.length}',
+            style: TextStyle(
+              fontSize: YaziBoyutu.buyuk,
+              fontWeight: FontWeight.bold,
+              color: Renkler.ikincilYazi,
+            ),
+          ),
+          const SizedBox(height: 8),
+          BolumBasligi(adim.baslik),
+          const SizedBox(height: 12),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              adim.metin,
               style: TextStyle(
-                fontSize: YaziBoyutu.buyuk,
+                fontSize: YaziBoyutu.cokBuyuk,
                 fontWeight: FontWeight.bold,
-                color: Renkler.ikincilYazi,
+                color: Renkler.yazi,
               ),
             ),
-            const SizedBox(height: 8),
-            BolumBasligi(adim.baslik),
-            const SizedBox(height: 12),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                adim.metin,
-                style: TextStyle(
-                  fontSize: YaziBoyutu.cokBuyuk,
-                  fontWeight: FontWeight.bold,
-                  color: Renkler.yazi,
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            BuyukDugme(
-              yazi: _sonAdim ? 'Bitir' : 'İleri',
-              ipucu: _sonAdim
-                  ? 'Rehberi bitirir ve ana ekrana döner'
-                  : 'Sonraki adıma geçer',
-              simge: _sonAdim ? Icons.check_circle : Icons.arrow_forward,
-              onPressed: _ileri,
-            ),
-            const SizedBox(height: 12),
-            BuyukDugme(
-              yazi: 'Tekrar söyle',
-              ipucu: 'Bu adımı yeniden okur',
-              simge: Icons.volume_up,
-              onPressed: () => widget.soyle(_metin),
-            ),
-            const SizedBox(height: 12),
-            BuyukDugme(
-              yazi: 'Atla',
-              ipucu: 'Rehberi kapatır. Ayarlar ekranından tekrar açılabilir',
-              simge: Icons.skip_next,
-              onPressed: () => Navigator.pop(context, false),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 24),
+          BuyukDugme(
+            yazi: 'Tekrar söyle',
+            ipucu: 'Bu adımı yeniden okur',
+            simge: Icons.volume_up,
+            onPressed: () => widget.soyle(_metin),
+          ),
+        ],
       ),
     );
   }

@@ -5,8 +5,13 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'ajanda.dart';
 
-/// "Aldım" denmezse ana hatırlatmadan kaç dakika sonra tekrar hatırlatılır.
-const List<int> tekrarDakikalari = [10, 20];
+/// "Aldım" denmezse ana hatırlatmadan kaç dakika sonra bir kez daha
+/// hatırlatılır (Ayarlar > Hatırlatmalar'dan kapatılabilir).
+const int tekrarDakikasi = 10;
+
+/// Eski sürümlerin kurduğu tekrar bildirimlerinin sayısı (10 ve 20 dakika).
+/// Silinirken ve yeniden kurulurken eskisi de temizlensin diye tutulur.
+const int eskiTekrarSayisi = 2;
 
 /// "Ertele" için varsayılan süre (dakika). Kullanıcı Ayarlar ekranından
 /// 5, 10 ya da 15 dakika seçebilir (bkz. `AyarlarModeli.ertelemeDakikasi`).

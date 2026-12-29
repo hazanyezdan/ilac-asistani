@@ -212,7 +212,8 @@ class HatirlatmaServisi {
 
   static String bildirimMetni(Hatirlatma h) => h.almaZamaniCumlesi;
 
-  /// Hatırlatmanın günlük bildirimini ve "aldım denmezse" tekrarlarını kurar.
+  /// Hatırlatmanın günlük bildirimini ve "aldım denmezse" 10 dakika sonraki
+  /// tek tekrarını (ayar açıksa) kurar.
   Future<void> kur(Hatirlatma h) async {
     final simdi = _simdi;
     final kip = await _zamanlamaKipi();
@@ -230,17 +231,20 @@ class HatirlatmaServisi {
       matchDateTimeComponents: DateTimeComponents.time,
       payload: _yuk(h),
     );
-    for (var i = 0; i < tekrarDakikalari.length; i++) {
-      final ek = tekrarDakikalari[i];
+    // Eski sürümün 20. dakika tekrarı kalmasın.
+    for (var i = 2; i <= eskiTekrarSayisi; i++) {
+      await _eklenti.cancel(id: _bildirimNo(h, i));
+    }
+    if (await ayarlar.tekrarHatirlatmaAcikMi()) {
       await _eklenti.zonedSchedule(
-        id: _bildirimNo(h, i + 1),
+        id: _bildirimNo(h, 1),
         title: 'İlacınızı aldınız mı?',
         body: '${bildirimMetni(h)} Aldıysanız "Aldım" düğmesine basın.',
         scheduledDate: sonrakiZaman(
           simdi,
           h.saat,
           h.dakika,
-          ekDakika: ek,
+          ekDakika: tekrarDakikasi,
           bugunuAtla: alindi || ertelendi,
         ),
         notificationDetails: ayrinti,
@@ -248,6 +252,8 @@ class HatirlatmaServisi {
         matchDateTimeComponents: DateTimeComponents.time,
         payload: _yuk(h),
       );
+    } else {
+      await _eklenti.cancel(id: _bildirimNo(h, 1));
     }
     await _sktUyarilariniKur(h, simdi, kip);
   }
@@ -291,7 +297,7 @@ class HatirlatmaServisi {
   Future<void> iptal(Hatirlatma h) async {
     for (final tur in [
       _anaBildirim,
-      for (var i = 1; i <= tekrarDakikalari.length; i++) i,
+      for (var i = 1; i <= eskiTekrarSayisi; i++) i,
       _ertelemeBildirimi,
       ..._sktBildirimleri,
     ]) {

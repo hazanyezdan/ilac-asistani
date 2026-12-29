@@ -36,12 +36,10 @@ void main() {
     expect(telefon.dinlemeSayisi, 0);
     telefon.dokum.olay('ayar kapalı: mikrofon açılmadı');
 
+    await menudenSec(tester, telefon, 'Ayarlar');
+    await bas(tester, telefon, 'Ses ve dokunma');
     await bas(tester, telefon, 'Ekrana iki kez dokununca dinle');
-    await tester
-        .state<ScrollableState>(find.byType(Scrollable).last)
-        .position
-        .moveTo(0);
-    await tester.pump();
+    await anaEkranaDon(tester, telefon);
     telefon.soylenecekler.add('yardım');
     await ikiKezDokun(tester, telefon);
     expect(telefon.dinlemeSayisi, 1);
@@ -62,10 +60,13 @@ void main() {
     final telefon = SahteTelefon();
     telefon.dokum.olay('TalkBack açık');
     await uygulamayiAc(tester, telefon);
-    await bas(tester, telefon, 'Hatırlatmalarım', saniye: 5);
+    await menudenSec(tester, telefon, 'Hatırlatmalarım', saniye: 5);
     expect(telefon.sesMotoruKonusmasi, 0);
-    expect(telefon.talkBackDuyurusu, greaterThanOrEqualTo(2));
-    expect(telefon.dokum.soylenenler.last, 'Kurulu hatırlatmanız yok.');
+    expect(telefon.talkBackDuyurusu, greaterThanOrEqualTo(3));
+    expect(
+      telefon.dokum.soylenenler.last,
+      'Hatırlatmalarım ekranı. Kurulu hatırlatmanız yok.',
+    );
     telefon.dokum
       ..olay(
         'cümlelerin hepsi TalkBack duyurusu olarak gitti, ses motoru '

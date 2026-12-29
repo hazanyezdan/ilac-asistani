@@ -14,6 +14,14 @@ hatırlatmaya kişisel not, titreşim desenleri, ekranlardaki "Yardım" tuşlar�
 ve "Dokunarak dinle" modu. Ayrıntılar bölüm 6'da; yeni senaryoların
 dökümleri bölüm 7'nin sonunda (h3–h6, i4–i6, j3–j7).
 
+**Beşinci tur (erişilebilirlik incelemesi):** Yeni özellikten önce uygulamanın
+tamamı yalnızca görme engelli kişilerin kullanacağı gözüyle incelendi: her
+ekranda en fazla dört büyük tuş ve sabit tuş yerleri, ekran adlarının
+söylenmesi, kod bulunamayınca yönlendirme, doz bilgisi, tek tekrar
+hatırlatma ve ayarı, onay ve "Geri al", uzun listede özet, sesli komutlar,
+TalkBack. Bulgular ve değişiklikler bölüm 11'de; bölüm 7 ve 10.4'teki
+dökümler yeni düzene göre yenilendi.
+
 **Dördüncü tur (demo hazırlığı):** Önceki canlı gösterimde yaşanan üç sorun
 için önce sorunu yeniden üreten testler yazıldı (eski kodda başarısız
 oldukları görüldü), sonra düzeltildi: (1) uygulama konuşurken araya giren
@@ -35,11 +43,11 @@ ilaç değil" uyarısı, (3) yavaş konuşma ve uzun cümleler. Ayrıntılar bö
 
 | | Sonuç |
 | --- | --- |
-| Toplam test | **334** (üçüncü turdaki 298 + demo hazırlığı için 36 yeni test: 18 zorlama senaryosu, 2 doğru ilaç senaryosu, 4 doğru ilaç birim testi, 12 iş yöneticisi / hata yakalayıcı birim testi) |
-| Geçen | **334** (önceki 298 testin hepsi dahil) |
+| Toplam test | **359** (demo turundaki 334 + erişilebilirlik incelemesinde 25 yeni test, bölüm 11.3) |
+| Geçen | **359** |
 | Başarısız | **0** |
-| Kod kapsamı | **%92,0** (2.726 satırın 2.508'i). Üçüncü turda %90,6, ilk turdan önce %79,0'du. |
-| `flutter analyze` | **Hata ve uyarı yok.** 10 bilgi notu var; hepsi aynı not: "`package:flutter/material.dart` eski, yerine `material_ui` kullanın". Bu not bilgisayardaki Flutter'ın projeden yeni olmasından geliyor, uygulamayı etkilemiyor. Demo turundan önce de aynı 10 not vardı. |
+| Kod kapsamı | **%90,3** (3.061 satırın 2.763'ü). Demo turunda %92,0, ilk turdan önce %79,0'du. Düşüş, yeni sesli ayar komutlarının bazı dallarından (`main.dart`). |
+| `flutter analyze` | **Hata ve uyarı yok.** 12 bilgi notu var; hepsi aynı not: "`package:flutter/material.dart` eski, yerine `material_ui` kullanın". Bu not bilgisayardaki Flutter'ın projeden yeni olmasından geliyor, uygulamayı etkilemiyor. Önceki 10 nota yeni iki ekran dosyası (Menü, Hatırlatmalarım) eklendi. |
 | `flutter pub get` | Sorunsuz. |
 
 **Kısaca:** Uygulamanın var olan bütün özellikleri testlerde beklendiği gibi
@@ -101,7 +109,11 @@ Her senaryo bittiğinde iki şey otomatik denetleniyor:
 | **Yeni:** `test/senaryolar/h_ayarlar_ekrani_test.dart` | h3–h6: Ayarlar ekranı, yeniden açılış, 15 dakika erteleme, titreşim desenleri, çok büyük yazıda taşma | 4 | Geçti |
 | **Yeni:** `test/senaryolar/i_dokunarak_dinle_test.dart` | i4–i6: Dokunarak dinle, TalkBack açılıp kapanınca, Ayarlar'dan kapatma | 3 | Geçti |
 | **Yeni:** `test/senaryolar/j_rehber_yardim_not_test.dart` | j3–j7: İlk kullanım rehberi, Yardım tuşları, hatırlatma notu (klavye ve ses) | 5 | Geçti |
-| **Toplam** | | **298** | **Hepsi geçti** |
+| **Demo turu:** `test/is_yoneticisi_test.dart`, `test/senaryolar/m_zorlama_test.dart`, f3–f4 ve doğru ilaç birim testleri | Bölüm 10 | 36 | Geçti |
+| **Erişilebilirlik:** `test/erisilebilirlik_birim_test.dart` | Yeni sesli komutlar, liste özeti, iyelik eki, saat seçici, tekrar hatırlatma ayarı | 13 | Geçti |
+| **Erişilebilirlik:** `test/senaryolar/n_erisilebilirlik_test.dart` | n1–n5: ekran adları, TalkBack, hız, sesli komutlar | 5 | Geçti |
+| **Erişilebilirlik:** d5, e7–e9, g3, ünite birim testi, `ekran_test`'te alt ekranların tuş yerleri | Bölüm 11.3 | 7 | Geçti |
+| **Toplam** | | **359** | **Hepsi geçti** |
 
 ### 3.2 Dosya dosya kod kapsamı
 
@@ -110,32 +122,36 @@ Her senaryo bittiğinde iki şey otomatik denetleniyor:
 
 | Dosya | Çalışan satır | Kapsam |
 | --- | ---: | ---: |
-| `lib/ajanda.dart` | 204 / 205 | %99,5 |
-| `lib/ayarlar.dart` | 79 / 88 | %89,8 |
-| `lib/ayarlar_sayfasi.dart` | 98 / 105 | %93,3 |
-| `lib/bip.dart` | 33 / 33 | %100 |
+| `lib/ajanda.dart` | 259 / 273 | %94,9 |
+| `lib/ayarlar.dart` | 85 / 94 | %90,4 |
+| `lib/ayarlar_sayfasi.dart` | 123 / 124 | %99,2 |
+| `lib/bip.dart` | 34 / 34 | %100 |
 | `lib/cihaz.dart` | 0 / 5 | %0,0 |
 | `lib/dokunarak_dinle.dart` | 40 / 41 | %97,6 |
-| `lib/dugmeler.dart` | 117 / 119 | %98,3 |
+| `lib/dugmeler.dart` | 139 / 139 | %100 |
 | `lib/duyurucu.dart` | 38 / 38 | %100 |
-| `lib/hatirlatma_servisi.dart` | 129 / 143 | %90,2 |
+| `lib/hata_yakalayici.dart` | 25 / 33 | %75,8 |
+| `lib/hatirlatma_servisi.dart` | 131 / 145 | %90,3 |
+| `lib/hatirlatmalarim_sayfasi.dart` | 118 / 118 | %100 |
 | `lib/ilac_veritabani.dart` | 63 / 66 | %95,5 |
+| `lib/is_yoneticisi.dart` | 80 / 83 | %96,4 |
 | `lib/karekod.dart` | 97 / 99 | %98,0 |
-| `lib/komutlar.dart` | 45 / 45 | %100 |
-| `lib/main.dart` | 666 / 806 | %82,6 |
-| `lib/not_sayfasi.dart` | 68 / 69 | %98,6 |
-| `lib/rehber.dart` | 41 / 41 | %100 |
+| `lib/komutlar.dart` | 87 / 99 | %87,9 |
+| `lib/main.dart` | 753 / 938 | %80,3 |
+| `lib/menu_sayfasi.dart` | 29 / 30 | %96,7 |
+| `lib/not_sayfasi.dart` | 61 / 62 | %98,4 |
+| `lib/rehber.dart` | 37 / 37 | %100 |
 | `lib/saat_ayristir.dart` | 98 / 102 | %96,1 |
-| `lib/saat_secici.dart` | 133 / 133 | %100 |
-| `lib/ses.dart` | 65 / 89 | %73,0 |
+| `lib/saat_secici.dart` | 99 / 99 | %100 |
+| `lib/ses.dart` | 122 / 137 | %89,1 |
 | `lib/tema.dart` | 64 / 64 | %100 |
 | `lib/titresim.dart` | 18 / 19 | %94,7 |
-| `lib/turkce.dart` | 40 / 40 | %100 |
-| `lib/yardim.dart` | 9 / 9 | %100 |
-| `lib/yazi_eslestirme.dart` | 73 / 75 | %97,3 |
+| `lib/turkce.dart` | 51 / 52 | %98,1 |
+| `lib/yardim.dart` | 13 / 13 | %100 |
+| `lib/yazi_eslestirme.dart` | 74 / 76 | %97,4 |
 | `lib/yazi_okuyucu.dart` | 1 / 17 | %5,9 |
 | `lib/zamanlama.dart` | 24 / 24 | %100 |
-| **Toplam** | **2.243 / 2.475** | **%90,6** |
+| **Toplam** | **2.763 / 3.061** | **%90,3** |
 
 Kapsamı düşük kalan yerler ve nedenleri:
 - `yazi_okuyucu.dart` (%5,9): Kutunun fotoğrafını çekip yazısını okuyan kısım.
@@ -146,8 +162,9 @@ Kapsamı düşük kalan yerler ve nedenleri:
   açma). Yalnızca telefonda çalışıyor.
 - `ses.dart` (%73,0): Konuşma tanımanın hata verip yeniden denediği kısımlar
   (ör. "tanıyıcı meşgul" hatası). Bunlar ancak gerçek telefonda oluşuyor.
-- `main.dart` (%82,6): Kalan satırların çoğu izin reddedilince söylenen
-  cümleler, fener, ve gerçek zamana bağlı "10 saniye / 15 saniye" kendiliğinden
+- `main.dart` (%80,3): Kalan satırların çoğu izin reddedilince söylenen
+  cümleler, fener, bazı sesli ayar komutlarının dalları (ör. "yazıları
+  küçült") ve gerçek zamana bağlı "10 saniye / 15 saniye" kendiliğinden
   konuşma kısımları (bölüm 7).
 
 ---
@@ -169,7 +186,8 @@ Kapsamı düşük kalan yerler ve nedenleri:
 | c. Sesle: "dokuz buçukta" | c3 | Geçti |
 | c. Anlaşılmayan cümle | c4, c5 | Geçti |
 | c. Onayda saati değiştirme ("hayır, akşam dokuzda") | c6 | Geçti |
-| d. Bildirim kurulan saatte, 10 ve 20 dakika sonra | d1 | Geçti |
+| d. Bildirim kurulan saatte ve 10 dakika sonra bir kez (erişilebilirlik incelemesinden önce 10 ve 20 dakika) | d1 | Geçti |
+| d. "10 dakika sonra tekrar hatırlat" ayarı | d5, n5 | Geçti |
 | d. "Aldım" sonrası bugünün tekrarlarının iptali | d2, d4 | Geçti (d4'teki cümle farkı düzeltildi) |
 | d. "Ertele" ile ertelenmesi | d3 | Geçti (varsayılan 10 dakika) |
 | d. Erteleme süresini **seçme** (5 / 10 / 15 dakika) | h3, h4, `yeni_ozellikler_test` | Geçti (bildirim düğmesi "Ertele (15 dakika)" yazıyor) |
@@ -192,7 +210,8 @@ Kapsamı düşük kalan yerler ve nedenleri:
 | i. TalkBack açılınca "Ekrana iki kez dokununca dinle" ayarının kendiliğinden kapanması | i3 | Bu eski ayar için yapılmadı (ayar varsayılan olarak kapalı; bkz. 6.3). Yeni "Dokunarak dinle" modu TalkBack açılınca kendiliğinden devre dışı kalıyor (i5). |
 | j. Yardım tuşu (ana ekran, Ayarlar, Hatırlatma kur, Hatırlatmalarım) | j5, `yeni_ozellikler_test` | Geçti |
 | j. "Yardım" sesli komutu | j1 | Geçti |
-| j. İlk kullanım rehberi (İleri, Atla, bir daha açılmaması, Ayarlar'dan açılması) | j3, j4 | Geçti |
+| j. İlk kullanım rehberi (İleri, Geri ile kapatma, bir daha açılmaması, Ayarlar'dan açılması) | j3, j4 | Geçti |
+| n. Erişilebilirlik incelemesi (ekran adları, TalkBack, hız, sesli komutlar, özet, geri al) | n1–n5, e7–e9, g3, d5 | Geçti (bölüm 11) |
 | j. Hatırlatmaya kişisel not (klavye ve ses; liste, bildirim, okuma) | j6, j7, `yeni_ozellikler_test` | Geçti |
 | k. Okuttuktan sonra kendiliğinden soru sormama, mikrofonu açmama | k1, k2, k3, `ekran_test` | Geçti |
 | l. Hiçbir cümlede doz önerisi / tıbbi tavsiye olmaması | l1, l2, l3 ve her senaryonun sonundaki otomatik denetim | Geçti |
@@ -396,17 +415,31 @@ Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: Coraspin kutusunun karekodunu kameraya tuttu
 Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
 Kullanıcı: "Hatırlatma kur" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için hatırlatma saati seçin. Seçili saat: Sabah 09:00."
-Kullanıcı: "Akşam 20:00" düğmesine bastı
+Uygulama: "Hatırlatma saati ekranı, Coraspin 100 miligram. Seçili saat: Sabah 09:00."
+Kullanıcı: "Hazır saat" düğmesine bastı
+Uygulama: "Öğlen 12:00"
+Kullanıcı: "Hazır saat" düğmesine bastı
 Uygulama: "Akşam 20:00"
-Kullanıcı: "Dakika +" düğmesine bastı
-Uygulama: "Akşam 20:05"
-Kullanıcı: "Dakika +" düğmesine bastı
-Uygulama: "Akşam 20:10"
-Kullanıcı: "Saat –" düğmesine bastı
-Uygulama: "Akşam 19:10"
+Kullanıcı: "Daha erken" düğmesine bastı
+Uygulama: "Akşam 19:45"
+Kullanıcı: "Daha erken" düğmesine bastı
+Uygulama: "Akşam 19:30"
+Kullanıcı: "Daha erken" düğmesine bastı
+Uygulama: "Akşam 19:15"
+Kullanıcı: "Daha erken" düğmesine bastı
+Uygulama: "Akşam 19:00"
+Kullanıcı: "Daha geç" düğmesine bastı
+Uygulama: "Akşam 19:15"
 Kullanıcı: "Kaydet" düğmesine bastı
-Uygulama: "Hatırlatma kuruldu. Her gün 19:10'da."
+Uygulama: "Hatırlatma kuruldu. Her gün 19:15'te."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Akşam 19:15'te Coraspin 100 miligram."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 ```
 
 #### b2. İlaç okutulmadan "Hatırlatma kur"
@@ -418,7 +451,7 @@ Kullanıcı: "Hatırlatma kur" düğmesine bastı
 Uygulama: "Önce ilacın karekodunu okutun."
 ```
 
-#### b3. Saat seçerken "Vazgeç"
+#### b3. Saat seçerken "Geri"
 
 ```text
 Kullanıcı: uygulamayı açtı
@@ -426,9 +459,17 @@ Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: Majezik kutusunun karekodunu tuttu
 Uygulama: "Majezik 100 miligram. Son kullanma tarihi Mart 2027."
 Kullanıcı: "Hatırlatma kur" düğmesine bastı
-Uygulama: "Majezik 100 miligram için hatırlatma saati seçin. Seçili saat: Sabah 09:00."
-Kullanıcı: "Vazgeç" düğmesine bastı
+Uygulama: "Hatırlatma saati ekranı, Majezik 100 miligram. Seçili saat: Sabah 09:00."
+Kullanıcı: "Geri" düğmesine bastı
 Uygulama: "Hatırlatma kurulmadı."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. Kurulu hatırlatmanız yok."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 ```
 
 #### c1. Sesli komut: "her gün saat dokuzda hatırlat"
@@ -445,6 +486,14 @@ Uygulama: "Coraspin 100 miligram için her gün sabah 09:00'da hatırlatma kurul
   (mikrofon açıldı)
 Kullanıcı: "evet" dedi
 Uygulama: "Hatırlatma kuruldu. Her gün 09:00'da."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 ```
 
 #### c2. Sesli komut: "her gün akşam sekizde hatırlat"
@@ -461,6 +510,14 @@ Uygulama: "Coraspin 100 miligram için her gün akşam 20:00'de hatırlatma kuru
   (mikrofon açıldı)
 Kullanıcı: "evet" dedi
 Uygulama: "Hatırlatma kuruldu. Her gün 20:00'de."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Akşam 20:00'de Coraspin 100 miligram."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 ```
 
 #### c3. Sesli komut: "dokuz buçukta hatırlat"
@@ -477,6 +534,14 @@ Uygulama: "Coraspin 100 miligram için her gün sabah 09:30'da hatırlatma kurul
   (mikrofon açıldı)
 Kullanıcı: "evet" dedi
 Uygulama: "Hatırlatma kuruldu. Her gün 09:30'da."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Sabah 09:30'da Coraspin 100 miligram."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 ```
 
 #### c4. Anlaşılmayan bir cümle
@@ -509,6 +574,14 @@ Uygulama: "Anlayamadım, saati tekrar söyler misiniz?"
   (mikrofon açıldı)
 Kullanıcı: "şey" dedi
 Uygulama: "Saati anlayamadım, hatırlatma kurmadım."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. Kurulu hatırlatmanız yok."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 ```
 
 #### c6. Onayda saati değiştirmek
@@ -538,14 +611,15 @@ Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: Coraspin kutusunu okuttu
 Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
 Kullanıcı: "Hatırlatma kur" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için hatırlatma saati seçin. Seçili saat: Sabah 09:00."
-Kullanıcı: "Akşam 20:00" düğmesine bastı
+Uygulama: "Hatırlatma saati ekranı, Coraspin 100 miligram. Seçili saat: Sabah 09:00."
+Kullanıcı: "Hazır saat" düğmesine bastı
+Uygulama: "Öğlen 12:00"
+Kullanıcı: "Hazır saat" düğmesine bastı
 Uygulama: "Akşam 20:00"
 Kullanıcı: "Kaydet" düğmesine bastı
 Uygulama: "Hatırlatma kuruldu. Her gün 20:00'de."
   (bildirim kurulu: 2026-12-30T20:00:00 "İlaç zamanı")
   (bildirim kurulu: 2026-12-30T20:10:00 "İlacınızı aldınız mı?")
-  (bildirim kurulu: 2026-12-30T20:20:00 "İlacınızı aldınız mı?")
   (son kullanma uyarısı kurulu: 2027-03-01T10:00:00 "Dikkat, Coraspin 100 miligram için kayıtlı kutunun son kullanma tarihine 30 gün kaldı (31 Mart 2027). Yeni kutu aldıysanız karekodunu okutun.")
   (son kullanma uyarısı kurulu: 2027-03-24T10:00:00 "Dikkat, Coraspin 100 miligram için kayıtlı kutunun son kullanma tarihine 7 gün kaldı (31 Mart 2027). Yeni kutu aldıysanız karekodunu okutun.")
   (son kullanma uyarısı kurulu: 2027-04-01T10:00:00 "Dikkat, Coraspin 100 miligram için kayıtlı kutunun son kullanma tarihi geçmiş (31 Mart 2027). Yeni kutu aldıysanız karekodunu okutun.")
@@ -556,12 +630,11 @@ Uygulama: "Hatırlatma kuruldu. Her gün 20:00'de."
 ```text
   (hatırlatma saati geldi, bildirime dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 23:27. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Uygulama: "Saat 00:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
 Kullanıcı: "Aldım" düğmesine bastı
 Uygulama: "Kaydedildi. Coraspin 100 miligram bugün tekrar hatırlatılmayacak."
-  (bildirim kurulu: 2026-12-30T23:27:00 "İlaç zamanı")
-  (bildirim kurulu: 2026-12-30T23:37:00 "İlacınızı aldınız mı?")
-  (bildirim kurulu: 2026-12-30T23:47:00 "İlacınızı aldınız mı?")
+  (bildirim kurulu: 2026-12-31T00:26:00 "İlaç zamanı")
+  (bildirim kurulu: 2026-12-31T00:36:00 "İlacınızı aldınız mı?")
 ```
 
 #### d3. "Ertele"
@@ -569,13 +642,12 @@ Uygulama: "Kaydedildi. Coraspin 100 miligram bugün tekrar hatırlatılmayacak."
 ```text
   (hatırlatma saati geldi, bildirime dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 23:27. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Uygulama: "Saat 00:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
 Kullanıcı: "Ertele" düğmesine bastı
 Uygulama: "10 dakika sonra tekrar hatırlatacağım."
-  (bildirim kurulu: 2026-12-30T23:27:00 "İlaç zamanı")
-  (bildirim kurulu: 2026-12-30T23:37:00 "İlacınızı aldınız mı?")
-  (bildirim kurulu: 2026-12-30T23:47:00 "İlacınızı aldınız mı?")
-  (bildirim kurulu: 2026-12-29T23:37:12 "Ertelenen ilaç hatırlatması")
+  (bildirim kurulu: 2026-12-31T00:26:00 "İlaç zamanı")
+  (bildirim kurulu: 2026-12-31T00:36:00 "İlacınızı aldınız mı?")
+  (bildirim kurulu: 2026-12-30T00:36:25 "Ertelenen ilaç hatırlatması")
 ```
 
 #### d4. Bildirimdeki "Aldım" düğmesi
@@ -584,7 +656,7 @@ Uygulama: "10 dakika sonra tekrar hatırlatacağım."
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: bildirime dokundu
-Uygulama: "Saat 23:27. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Uygulama: "Saat 00:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
 Kullanıcı: bildirimdeki "Aldım" düğmesine bastı
 Uygulama: "Kaydedildi. Coraspin 100 miligram bugün tekrar hatırlatılmayacak."
 ```
@@ -594,8 +666,10 @@ Uygulama: "Kaydedildi. Coraspin 100 miligram bugün tekrar hatırlatılmayacak."
 ```text
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Hatırlatmalarım" düğmesine bastı
-Uygulama: "2 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram. Akşam 21:00'de Majezik 100 miligram."
+Uygulama: "Hatırlatmalarım ekranı. 2 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram. Akşam 21:00'de Majezik 100 miligram."
 ```
 
 #### e2. "Ajandamı oku" sesli komutu
@@ -614,10 +688,16 @@ Uygulama: "2 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram. Akşam 2
 ```text
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 2 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram. Akşam 21:00'de Majezik 100 miligram."
+Kullanıcı: listede "09:00" hatırlatmasına bastı
+Uygulama: "Hatırlatma ekranı. Her gün sabah saat 09:00, Coraspin 100 miligram."
 Kullanıcı: "Sil" düğmesine bastı
 Uygulama: "Sabah 09:00 Coraspin 100 miligram hatırlatması silinsin mi?"
 Kullanıcı: "Evet" düğmesine bastı
-Uygulama: "Hatırlatma silindi."
+Uygulama: "Hatırlatma silindi. Geri almak için 30 saniye içinde Geri al tuşuna basın."
 ```
 
 #### e4. Sesle silme: sabah mı akşam mı
@@ -634,7 +714,15 @@ Kullanıcı: "akşam dokuz" dedi
 Uygulama: "Akşam 21:00 Majezik 100 miligram hatırlatması silinsin mi?"
   (mikrofon açıldı)
 Kullanıcı: "evet" dedi
-Uygulama: "Hatırlatma silindi."
+Uygulama: "Hatırlatma silindi. Geri almak için 30 saniye içinde Sesli komut ver tuşuna basıp geri al deyin."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 ```
 
 #### e5. Aynı saatte iki ilaç varken sesle silme
@@ -651,7 +739,23 @@ Kullanıcı: "majezik olanı" dedi
 Uygulama: "Sabah 09:00 Majezik 100 miligram hatırlatması silinsin mi?"
   (mikrofon açıldı)
 Kullanıcı: "evet" dedi
-Uygulama: "Hatırlatma silindi."
+Uygulama: "Hatırlatma silindi. Geri almak için 30 saniye içinde Sesli komut ver tuşuna basıp geri al deyin."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 ```
 
 #### e6. Aynı saatte iki ilaç varken adı anlaşılmazsa
@@ -669,6 +773,14 @@ Uygulama: "Saat 09:00 için 2 hatırlatma var: Coraspin 100 miligram ve Majezik 
   (mikrofon açıldı)
 Kullanıcı: "şey" dedi
 Uygulama: "Silinecek hatırlatmayı bulamadım."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 2 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram. Sabah 09:00'da Majezik 100 miligram."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 ```
 
 #### f1. Doğru ilaç kontrolü (bildirimden sonra)
@@ -676,7 +788,7 @@ Uygulama: "Silinecek hatırlatmayı bulamadım."
 ```text
   (Coraspin hatırlatmasının saati geldi, bildirime dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 23:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Uygulama: "Saat 00:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
 Kullanıcı: yanlışlıkla Majezik kutusunu kameraya tuttu
 Uygulama: "Majezik 100 miligram. Son kullanma tarihi Mart 2027. Dikkat, bu hatırlatılan ilaç değil. Şu an hatırlatılan: Coraspin 100 miligram."
 Kullanıcı: Coraspin kutusunu kameraya tuttu
@@ -698,13 +810,19 @@ Uygulama: "Parol 500 miligram. Barkod okundu. Dikkat, bu hatırlatılan ilaç de
 ```text
   (hatırlatma saati geldi, bildirime dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 23:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Uygulama: "Saat 00:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Bugün ilacımı aldım mı?" düğmesine bastı
-Uygulama: "Bugünkü kayıtlarınız. Gece 23:26 Coraspin 100 miligram: aldım kaydı yok."
+Uygulama: "Bugünkü kayıtlarınız. Gece 00:26 Coraspin 100 miligram: aldım kaydı yok."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 Kullanıcı: "Aldım" düğmesine bastı
 Uygulama: "Kaydedildi. Coraspin 100 miligram bugün tekrar hatırlatılmayacak."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Bugün ilacımı aldım mı?" düğmesine bastı
-Uygulama: "Bugünkü kayıtlarınız. Gece 23:26 Coraspin 100 miligram: aldınız, saat 23:26'da."
+Uygulama: "Bugünkü kayıtlarınız. Gece 00:26 Coraspin 100 miligram: aldınız, saat 00:26'da."
 ```
 
 #### g2. Sesle "aldım" ve "bugün aldım mı"
@@ -719,7 +837,7 @@ Uygulama: "Kaydedildi."
 Kullanıcı: "Sesli komut ver" düğmesine bastı
   (mikrofon açıldı)
 Kullanıcı: "bugün ilacımı aldım mı" dedi
-Uygulama: "Bugünkü kayıtlarınız. Sabah 11:55 Coraspin 100 miligram: aldım kaydı yok. Ayrıca bugün hatırlatma dışında 1 aldım kaydı var: saat 23:26'da."
+Uygulama: "Bugünkü kayıtlarınız. Öğlen 12:55 Coraspin 100 miligram: saati henüz gelmedi. Ayrıca bugün hatırlatma dışında 1 aldım kaydı var: saat 00:26'da."
 ```
 
 #### h1. Ayarlar yeniden açılışta korunur
@@ -727,6 +845,12 @@ Uygulama: "Bugünkü kayıtlarınız. Sabah 11:55 Coraspin 100 miligram: aldım 
 ```text
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Ayarlar" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Ses ve dokunma" düğmesine bastı
+Uygulama: "Ses ve dokunma ayarları."
 Kullanıcı: "Bip sesiyle yönlendirme" düğmesine bastı
 Uygulama: "Bip sesi kapatıldı."
 Kullanıcı: "Ekrana iki kez dokununca dinle" düğmesine bastı
@@ -757,12 +881,24 @@ Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: ekrana (durum yazısına) iki kez dokundu
   (ayar kapalı: mikrofon açılmadı)
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Ayarlar" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Ses ve dokunma" düğmesine bastı
+Uygulama: "Ses ve dokunma ayarları."
 Kullanıcı: "Ekrana iki kez dokununca dinle" düğmesine bastı
 Uygulama: "Ekrana iki kez dokununca dinleme açıldı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 Kullanıcı: ekrana (durum yazısına) iki kez dokundu
   (mikrofon açıldı)
 Kullanıcı: "yardım" dedi
-Uygulama: "Şunları söyleyebilirsiniz: tekrar söyle. Feneri aç. Feneri kapat. Ajandamı oku. Dokuzdaki hatırlatmayı sil. Aldım. Ertele. Bugün ilacımı aldım mı. Sus. Bip sesini kapat. Bip sesini aç. Bir ilaç okuttuktan sonra, her gün saat dokuzda hatırlat da diyebilirsiniz."
+Uygulama: "Şunları söyleyebilirsiniz: tekrar söyle. Aldım. Ertele. Ajandamı oku. Hepsini oku. Dokuzdaki hatırlatmayı sil. Geri al. Dokuzdaki hatırlatmaya not ekle. Bugün ilacımı aldım mı. Feneri aç. Feneri kapat. Daha yavaş konuş. Titreşimi kapat. Tekrar hatırlatmayı kapat. Ayarları aç. Menüyü aç. Sus. Bip sesini kapat. Bip sesini aç. Bir ilaç okuttuktan sonra, her gün saat dokuzda hatırlat da diyebilirsiniz."
 ```
 
 #### i2. TalkBack açıkken konuşma
@@ -771,8 +907,10 @@ Uygulama: "Şunları söyleyebilirsiniz: tekrar söyle. Feneri aç. Feneri kapat
   (TalkBack açık)
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Hatırlatmalarım" düğmesine bastı
-Uygulama: "Kurulu hatırlatmanız yok."
+Uygulama: "Hatırlatmalarım ekranı. Kurulu hatırlatmanız yok."
   (cümlelerin hepsi TalkBack duyurusu olarak gitti, ses motoru hiç kullanılmadı)
 ```
 
@@ -794,7 +932,7 @@ Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: "Sesli komut ver" düğmesine bastı
   (mikrofon açıldı)
 Kullanıcı: "yardım" dedi
-Uygulama: "Şunları söyleyebilirsiniz: tekrar söyle. Feneri aç. Feneri kapat. Ajandamı oku. Dokuzdaki hatırlatmayı sil. Aldım. Ertele. Bugün ilacımı aldım mı. Sus. Bip sesini kapat. Bip sesini aç. Bir ilaç okuttuktan sonra, her gün saat dokuzda hatırlat da diyebilirsiniz."
+Uygulama: "Şunları söyleyebilirsiniz: tekrar söyle. Aldım. Ertele. Ajandamı oku. Hepsini oku. Dokuzdaki hatırlatmayı sil. Geri al. Dokuzdaki hatırlatmaya not ekle. Bugün ilacımı aldım mı. Feneri aç. Feneri kapat. Daha yavaş konuş. Titreşimi kapat. Tekrar hatırlatmayı kapat. Ayarları aç. Menüyü aç. Sus. Bip sesini kapat. Bip sesini aç. Bir ilaç okuttuktan sonra, her gün saat dokuzda hatırlat da diyebilirsiniz."
 ```
 
 #### j2. İlk açılış
@@ -849,27 +987,45 @@ Uygulama: "Kutunun yazısından: muhtemelen Coraspin 100 miligram. Kesin değil,
 ```text
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Ayarlar" düğmesine bastı
-Uygulama: "Ayarlar ekranı. Seçenekleri duymak için Yardım tuşuna basın."
-Kullanıcı: "Yavaş" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Ses ve dokunma" düğmesine bastı
+Uygulama: "Ses ve dokunma ayarları."
+Kullanıcı: "Konuşma hızı: Normal" düğmesine bastı
+Uygulama: "Konuşma hızı: Hızlı. Bu cümleyi hızlı hızda okuyorum."
+Kullanıcı: "Konuşma hızı: Hızlı" düğmesine bastı
 Uygulama: "Konuşma hızı: Yavaş. Bu cümleyi yavaş hızda okuyorum."
-Kullanıcı: "Çok büyük" düğmesine bastı
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Görünüm" düğmesine bastı
+Uygulama: "Görünüm ayarları."
+Kullanıcı: "Yazı boyutu: Büyük" düğmesine bastı
 Uygulama: "Yazı boyutu: Çok büyük."
-Kullanıcı: "Siyah üzerine sarı" düğmesine bastı
+Kullanıcı: "Renk teması: Siyah üzerine beyaz" düğmesine bastı
 Uygulama: "Renk teması: Siyah üzerine sarı."
-Kullanıcı: "15 dakika" düğmesine bastı
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Hatırlatmalar" düğmesine bastı
+Uygulama: "Hatırlatmalar ayarları."
+Kullanıcı: "Erteleme süresi: 10 dakika" düğmesine bastı
 Uygulama: "Erteleme süresi: 15 dakika. Ertele tuşu 15 dakika sonra yeniden hatırlatır."
   (bildirim yeniden kuruldu, düğmeler: Aldım, Ertele (15 dakika))
 Kullanıcı: "Titreşim" düğmesine bastı
 Uygulama: "Titreşim kapatıldı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Ses ve dokunma" düğmesine bastı
+Uygulama: "Ses ve dokunma ayarları."
 Kullanıcı: "Dokunarak dinle" düğmesine bastı
 Uygulama: "Dokunarak dinle açıldı. Tuşlara bir kez dokununca adlarını söylerim, iki kez dokununca çalışırlar."
-Kullanıcı: "Geri dön" düğmesine bastı
-Uygulama: "Geri dön. Ana ekrana döner. Çalıştırmak için iki kez dokunun."
-Kullanıcı: "Geri dön" tuşuna bir kez dokundu
-Uygulama: "Ana ekran."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Geri. Ayarlar ekranına döner. Çalıştırmak için iki kez dokunun."
+Kullanıcı: "Geri" tuşuna bir kez dokundu
+Uygulama: "Ayarlar ekranı."
 Kullanıcı: uygulamayı kapatıp yeniden açtı
-  (Ayarlar ekranında seçili: Yavaş, Çok büyük, Siyah üzerine sarı, 15 dakika; konuşma hızı açılışta 0.45)
+  (Ayarlarda: Konuşma hızı Yavaş, Yazı boyutu Çok büyük, Renk teması Siyah üzerine sarı, Erteleme süresi 15 dakika; konuşma hızı açılışta 0.45)
 ```
 
 #### h4. Erteleme süresi 15 dakika
@@ -878,10 +1034,10 @@ Kullanıcı: uygulamayı kapatıp yeniden açtı
   (erteleme süresi Ayarlar'da 15 dakika seçili)
   (hatırlatma saati geldi, bildirime dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 23:27. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Uygulama: "Saat 00:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
 Kullanıcı: "Ertele" düğmesine bastı
 Uygulama: "15 dakika sonra tekrar hatırlatacağım."
-  (ertelenen bildirim kurulu: 2026-12-29T23:42:01 "Ertelenen ilaç hatırlatması", düğmeler: Aldım, Ertele (15 dakika))
+  (ertelenen bildirim kurulu: 2026-12-30T00:41:13 "Ertelenen ilaç hatırlatması", düğmeler: Aldım, Ertele (15 dakika))
 ```
 
 #### h5. Titreşim desenleri
@@ -896,7 +1052,7 @@ Kullanıcı: Coraspin kutusunu tuttu
   (titreşim: kısa)
 Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
 Kullanıcı: "Hatırlatma kur" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için hatırlatma saati seçin. Seçili saat: Sabah 09:00."
+Uygulama: "Hatırlatma saati ekranı, Coraspin 100 miligram. Seçili saat: Sabah 09:00."
 Kullanıcı: "Kaydet" düğmesine bastı
   (titreşim: kısa + kısa)
 Uygulama: "Hatırlatma kuruldu. Her gün 09:00'da."
@@ -910,11 +1066,19 @@ Kullanıcı: "Sesli komut ver" düğmesine bastı
 Kullanıcı: "bugün hava çok güzel" dedi
   (titreşim: uzun)
 Uygulama: "Anlayamadım. Komutları duymak için yardım deyin."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Ayarlar" düğmesine bastı
-Uygulama: "Ayarlar ekranı. Seçenekleri duymak için Yardım tuşuna basın."
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Hatırlatmalar" düğmesine bastı
+Uygulama: "Hatırlatmalar ayarları."
 Kullanıcı: "Titreşim" düğmesine bastı
 Uygulama: "Titreşim kapatıldı."
-Kullanıcı: "Geri dön" düğmesine bastı
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
 Uygulama: "Ana ekran."
 Kullanıcı: titreşim kapalıyken tarihi geçmiş kutuyu tuttu
 Uygulama: "Majezik 100 miligram. Dikkat! Bu ilacın son kullanma tarihi geçmiş. Son kullanma tarihi Ocak 2025."
@@ -929,28 +1093,54 @@ Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: Coraspin kutusunu tuttu
 Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
 Kullanıcı: "Hatırlatma kur" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için hatırlatma saati seçin. Seçili saat: Sabah 09:00."
+Uygulama: "Hatırlatma saati ekranı, Coraspin 100 miligram. Seçili saat: Sabah 09:00."
+Kullanıcı: "Kaydet" düğmesine bastı
+Uygulama: "Hatırlatma kuruldu. Her gün 09:00'da."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram."
+Kullanıcı: listede "09:00" hatırlatmasına bastı
+Uygulama: "Hatırlatma ekranı. Her gün sabah saat 09:00, Coraspin 100 miligram."
 Kullanıcı: "Not ekle" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için not ekranı. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
-Kullanıcı: "Vazgeç" düğmesine bastı
-Uygulama: "Not değişmedi. Seçili saat: Sabah 09:00."
-Kullanıcı: "Vazgeç" düğmesine bastı
-Uygulama: "Hatırlatma kurulmadı."
+Uygulama: "Not ekranı, Coraspin 100 miligram. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Not değişmedi. Hatırlatma ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Ayarlar" düğmesine bastı
-Uygulama: "Ayarlar ekranı. Seçenekleri duymak için Yardım tuşuna basın."
-Kullanıcı: "İlk kullanım rehberini tekrar göster" düğmesine bastı
-Uygulama: "Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını ve son kullanma tarihini söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Ses ve dokunma" düğmesine bastı
+Uygulama: "Ses ve dokunma ayarları."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Görünüm" düğmesine bastı
+Uygulama: "Görünüm ayarları."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Hatırlatmalar" düğmesine bastı
+Uygulama: "Hatırlatmalar ayarları."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "İlk kullanım rehberi" düğmesine bastı
+Uygulama: "İlk kullanım rehberi. Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını miligramıyla birlikte ve son kullanma tarihini söylerim. Kod bulunamazsa nasıl tutacağınızı söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Devam etmek için en alttaki İleri tuşuna basın. Rehberi kapatmak için sol üstteki Geri tuşuna basın."
 Kullanıcı: "İleri" düğmesine bastı
-Uygulama: "Adım 2, toplam 5. Hatırlatma kur. Bir ilacı okuttuktan sonra Hatırlatma kur tuşuna basın. Saati seçin, isterseniz not ekleyin ve Kaydet tuşuna basın. Her gün o saatte bildirim gelir. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "Adım 2, toplam 5. Hatırlatma kur. Bir ilacı okuttuktan sonra Hatırlatma kur tuşuna basın. Saati seçin ve en alttaki Kaydet tuşuna basın. Her gün o saatte bildirim gelir. Devam etmek için en alttaki İleri tuşuna basın."
 Kullanıcı: "İleri" düğmesine bastı
-Uygulama: "Adım 3, toplam 5. Aldım. İlaç saati gelince bildirim gelir. İlacınızı aldıysanız Aldım tuşuna basın. Biraz sonra hatırlatılmasını isterseniz Ertele tuşuna basın. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "Adım 3, toplam 5. Aldım. İlaç saati gelince bildirim gelir. İlacınızı aldıysanız Aldım tuşuna basın. Biraz sonra hatırlatılmasını isterseniz Ertele tuşuna basın. Aldım demezseniz 10 dakika sonra bir kez daha hatırlatırım. Devam etmek için en alttaki İleri tuşuna basın."
 Kullanıcı: "İleri" düğmesine bastı
-Uygulama: "Adım 4, toplam 5. Hatırlatmalarım. Hatırlatmalarım tuşu kurulu hatırlatmalarınızı okur. Ekranın altındaki listeden bir hatırlatmayı silebilir ya da notunu değiştirebilirsiniz. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "Adım 4, toplam 5. Hatırlatmalarım. Sol üst köşedeki Menü tuşunda Hatırlatmalarım var. Orada bir hatırlatmanın üstüne basıp notunu değiştirebilir ya da onu silebilirsiniz. Devam etmek için en alttaki İleri tuşuna basın."
 Kullanıcı: "İleri" düğmesine bastı
-Uygulama: "Adım 5, toplam 5. Yardım. Her ekranda bir Yardım tuşu var; o ekrandaki tuşları anlatır. Bu rehberi Ayarlar ekranından tekrar dinleyebilirsiniz. Bitirmek için Bitir tuşuna basın."
+Uygulama: "Adım 5, toplam 5. Yardım. Her ekranda sağ üst köşede Yardım tuşu var; o ekrandaki tuşları anlatır. Geri tuşu hep sol üst köşede, ana işlem hep en alttadır. Bu rehberi Ayarlar ekranından tekrar dinleyebilirsiniz. Bitirmek için en alttaki Bitir tuşuna basın."
 Kullanıcı: "Bitir" düğmesine bastı
-Uygulama: "Rehber bitti."
-  (yazı boyutu Çok büyük, telefonun yazısı 1,5 kat: ana ekran, saat seçme, not, Ayarlar ve rehber ekranlarında taşma yok)
+Uygulama: "Rehber bitti. Ayarlar ekranı."
+  (yazı boyutu Çok büyük, telefonun yazısı 1,5 kat: ana ekran, saat seçme, Menü, Hatırlatmalarım, hatırlatma, not, Ayarlar (üç grup) ve rehber ekranlarında taşma yok)
 ```
 
 #### i4. Dokunarak dinle
@@ -964,13 +1154,22 @@ Kullanıcı: "Hatırlatma kur" tuşuna bir kez dokundu
 Uygulama: "Hatırlatma kur. Son okutulan ilaç için saat seçip her gün hatırlatma kurar. Çalıştırmak için iki kez dokunun."
 Kullanıcı: "Hatırlatma kur" tuşuna bir kez dokundu
 Uygulama: "Önce ilacın karekodunu okutun."
+Kullanıcı: "Menü" tuşuna iki kez dokundu
+Uygulama: "Menü. Hatırlatmalarım, Bugün ilacımı aldım mı, Fener ve Ayarlar. Çalıştırmak için iki kez dokunun."
+Uygulama: "Menü."
 Kullanıcı: "Hatırlatmalarım" tuşuna iki kez dokundu
-Uygulama: "Hatırlatmalarım. Kurulu hatırlatmaları okur ve listeye götürür. Çalıştırmak için iki kez dokunun."
-Uygulama: "Kurulu hatırlatmanız yok."
+Uygulama: "Hatırlatmalarım. Kurulu hatırlatmaları açar; önce kaç tane olduğunu söyler. Çalıştırmak için iki kez dokunun."
+Uygulama: "Hatırlatmalarım ekranı. Kurulu hatırlatmanız yok."
+Kullanıcı: "Geri" tuşuna iki kez dokundu
+Uygulama: "Geri. Önceki ekrana döner. Çalıştırmak için iki kez dokunun."
+Uygulama: "Menü."
+Kullanıcı: "Geri" tuşuna iki kez dokundu
+Uygulama: "Geri. Ana ekrana döner. Çalıştırmak için iki kez dokunun."
+Uygulama: "Ana ekran."
 Kullanıcı: "Yardım" tuşuna bir kez dokundu
 Uygulama: "Yardım. Bu ekrandaki tuşları ve yapılabilecekleri anlatır. Çalıştırmak için iki kez dokunun."
 Kullanıcı: "Yardım" tuşuna bir kez dokundu
-Uygulama: "Ana ekran. En üstte kamera var; ilacın karekodunu kameraya tutunca adını ve son kullanma tarihini söylerim. Kamera kapalıysa Kamerayı aç tuşuna basın. Hatırlatma kur: son okutulan ilaç için saat seçip her gün hatırlatma kurar. Aldım: ilacınızı aldığınızı kaydeder. Tekrar söyle: son söylediğimi tekrarlar. Sesli komut ver: mikrofonu açar; komutları duymak için yardım deyin. Hatırlatmalarım: kurulu hatırlatmaları okur. Bugün ilacımı aldım mı: bugünkü kayıtları okur. Ayarlar: konuşma hızı, yazı boyutu, renkler ve diğer ayarlar. Ekranın en altında hatırlatmalarınızın listesi var. Tuşlara bir kez dokununca adlarını söylerim, iki kez dokununca çalışırlar."
+Uygulama: "Ana ekran. En üstte kamera var; ilacın karekodunu kameraya tutunca adını miligramıyla birlikte ve son kullanma tarihini söylerim. Altında dört tuş var. Sol üstte Hatırlatma kur: son okutulan ilaç için saat seçer. Hatırlatma gelince bu tuş Ertele olur. Sağ üstte Aldım: ilacınızı aldığınızı kaydeder. Ortada Tekrar söyle: son söylediğimi tekrarlar. En altta Sesli komut ver: mikrofonu açar; komutları duymak için yardım deyin. Sol üst köşedeki Menü tuşunda Hatırlatmalarım, Bugün ilacımı aldım mı, Fener ve Ayarlar var. Tuşlara bir kez dokununca adlarını söylerim, iki kez dokununca çalışırlar."
   (mikrofon hiç açılmadı)
 ```
 
@@ -996,14 +1195,24 @@ Uygulama: "Hatırlatma kur. Son okutulan ilaç için saat seçip her gün hatır
 ```text
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" tuşuna iki kez dokundu
+Uygulama: "Menü. Hatırlatmalarım, Bugün ilacımı aldım mı, Fener ve Ayarlar. Çalıştırmak için iki kez dokunun."
+Uygulama: "Menü."
 Kullanıcı: "Ayarlar" tuşuna iki kez dokundu
-Uygulama: "Ayarlar. Konuşma hızı, yazı boyutu, renkler, erteleme süresi ve diğer ayarları açar. Çalıştırmak için iki kez dokunun."
-Uygulama: "Ayarlar ekranı. Seçenekleri duymak için Yardım tuşuna basın."
+Uygulama: "Ayarlar. Konuşma hızı, yazı boyutu, renkler ve hatırlatma ayarlarını açar. Çalıştırmak için iki kez dokunun."
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Ses ve dokunma" tuşuna iki kez dokundu
+Uygulama: "Ses ve dokunma. Ses ve dokunma ayarlarını açar. Çalıştırmak için iki kez dokunun."
+Uygulama: "Ses ve dokunma ayarları."
 Kullanıcı: "Dokunarak dinle" tuşuna bir kez dokundu
 Uygulama: "Dokunarak dinle. Şu an açık. Açıksa tuşa bir kez dokununca adını söyler, iki kez dokununca çalışır. Çalıştırmak için iki kez dokunun."
 Kullanıcı: "Dokunarak dinle" tuşuna bir kez dokundu
 Uygulama: "Dokunarak dinle kapatıldı. Tuşlar tek dokunuşla çalışır."
-Kullanıcı: "Geri dön" düğmesine bastı
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
 Uygulama: "Ana ekran."
 Kullanıcı: "Hatırlatma kur" düğmesine bastı
 Uygulama: "Önce ilacın karekodunu okutun."
@@ -1013,19 +1222,19 @@ Uygulama: "Önce ilacın karekodunu okutun."
 
 ```text
 Kullanıcı: uygulamayı açtı
-Uygulama: "Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını ve son kullanma tarihini söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Tuşlara bir kez dokununca adlarını söylerim, iki kez dokununca çalışırlar. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "İlk kullanım rehberi. Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını miligramıyla birlikte ve son kullanma tarihini söylerim. Kod bulunamazsa nasıl tutacağınızı söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Tuşlara bir kez dokununca adlarını söylerim, iki kez dokununca çalışırlar. Devam etmek için en alttaki İleri tuşuna basın. Rehberi kapatmak için sol üstteki Geri tuşuna basın."
 Kullanıcı: "İleri" tuşuna iki kez dokundu
 Uygulama: "İleri. Sonraki adıma geçer. Çalıştırmak için iki kez dokunun."
-Uygulama: "Adım 2, toplam 5. Hatırlatma kur. Bir ilacı okuttuktan sonra Hatırlatma kur tuşuna basın. Saati seçin, isterseniz not ekleyin ve Kaydet tuşuna basın. Her gün o saatte bildirim gelir. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "Adım 2, toplam 5. Hatırlatma kur. Bir ilacı okuttuktan sonra Hatırlatma kur tuşuna basın. Saati seçin ve en alttaki Kaydet tuşuna basın. Her gün o saatte bildirim gelir. Devam etmek için en alttaki İleri tuşuna basın."
 Kullanıcı: "İleri" tuşuna iki kez dokundu
 Uygulama: "İleri. Sonraki adıma geçer. Çalıştırmak için iki kez dokunun."
-Uygulama: "Adım 3, toplam 5. Aldım. İlaç saati gelince bildirim gelir. İlacınızı aldıysanız Aldım tuşuna basın. Biraz sonra hatırlatılmasını isterseniz Ertele tuşuna basın. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "Adım 3, toplam 5. Aldım. İlaç saati gelince bildirim gelir. İlacınızı aldıysanız Aldım tuşuna basın. Biraz sonra hatırlatılmasını isterseniz Ertele tuşuna basın. Aldım demezseniz 10 dakika sonra bir kez daha hatırlatırım. Devam etmek için en alttaki İleri tuşuna basın."
 Kullanıcı: "İleri" tuşuna iki kez dokundu
 Uygulama: "İleri. Sonraki adıma geçer. Çalıştırmak için iki kez dokunun."
-Uygulama: "Adım 4, toplam 5. Hatırlatmalarım. Hatırlatmalarım tuşu kurulu hatırlatmalarınızı okur. Ekranın altındaki listeden bir hatırlatmayı silebilir ya da notunu değiştirebilirsiniz. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "Adım 4, toplam 5. Hatırlatmalarım. Sol üst köşedeki Menü tuşunda Hatırlatmalarım var. Orada bir hatırlatmanın üstüne basıp notunu değiştirebilir ya da onu silebilirsiniz. Devam etmek için en alttaki İleri tuşuna basın."
 Kullanıcı: "İleri" tuşuna iki kez dokundu
 Uygulama: "İleri. Sonraki adıma geçer. Çalıştırmak için iki kez dokunun."
-Uygulama: "Adım 5, toplam 5. Yardım. Her ekranda bir Yardım tuşu var; o ekrandaki tuşları anlatır. Bu rehberi Ayarlar ekranından tekrar dinleyebilirsiniz. Bitirmek için Bitir tuşuna basın."
+Uygulama: "Adım 5, toplam 5. Yardım. Her ekranda sağ üst köşede Yardım tuşu var; o ekrandaki tuşları anlatır. Geri tuşu hep sol üst köşede, ana işlem hep en alttadır. Bu rehberi Ayarlar ekranından tekrar dinleyebilirsiniz. Bitirmek için en alttaki Bitir tuşuna basın."
 Kullanıcı: "Bitir" tuşuna iki kez dokundu
 Uygulama: "Bitir. Rehberi bitirir ve ana ekrana döner. Çalıştırmak için iki kez dokunun."
 Uygulama: "Rehber bitti. İlaç Asistanı hazır."
@@ -1033,27 +1242,29 @@ Kullanıcı: uygulamayı kapatıp yeniden açtı
   (rehber yeniden açılmadı; "İlaç Asistanı hazır." dedi)
 ```
 
-#### j4. Rehberi atlama ve Ayarlar'dan açma
+#### j4. Rehberi kapatma ve Ayarlar'dan açma
 
 ```text
 Kullanıcı: uygulamayı açtı
-Uygulama: "Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını ve son kullanma tarihini söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "İlk kullanım rehberi. Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını miligramıyla birlikte ve son kullanma tarihini söylerim. Kod bulunamazsa nasıl tutacağınızı söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Devam etmek için en alttaki İleri tuşuna basın. Rehberi kapatmak için sol üstteki Geri tuşuna basın."
 Kullanıcı: "Tekrar söyle" düğmesine bastı
-Uygulama: "Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını ve son kullanma tarihini söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
-Kullanıcı: "Atla" düğmesine bastı
-Uygulama: "Rehber kapatıldı. Ayarlar ekranından tekrar açabilirsiniz."
+Uygulama: "Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını miligramıyla birlikte ve son kullanma tarihini söylerim. Kod bulunamazsa nasıl tutacağınızı söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Devam etmek için en alttaki İleri tuşuna basın. Rehberi kapatmak için sol üstteki Geri tuşuna basın."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Rehber kapatıldı. Menüdeki Ayarlar ekranından tekrar açabilirsiniz."
 Kullanıcı: uygulamayı kapatıp yeniden açtı
 Kullanıcı: (yeniden açılış)
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Ayarlar" düğmesine bastı
-Uygulama: "Ayarlar ekranı. Seçenekleri duymak için Yardım tuşuna basın."
-Kullanıcı: "İlk kullanım rehberini tekrar göster" düğmesine bastı
-Uygulama: "Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını ve son kullanma tarihini söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "İlk kullanım rehberi" düğmesine bastı
+Uygulama: "İlk kullanım rehberi. Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını miligramıyla birlikte ve son kullanma tarihini söylerim. Kod bulunamazsa nasıl tutacağınızı söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Devam etmek için en alttaki İleri tuşuna basın. Rehberi kapatmak için sol üstteki Geri tuşuna basın."
 Kullanıcı: "İleri" düğmesine bastı
-Uygulama: "Adım 2, toplam 5. Hatırlatma kur. Bir ilacı okuttuktan sonra Hatırlatma kur tuşuna basın. Saati seçin, isterseniz not ekleyin ve Kaydet tuşuna basın. Her gün o saatte bildirim gelir. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
-Kullanıcı: "Atla" düğmesine bastı
-Uygulama: "Rehber kapatıldı."
+Uygulama: "Adım 2, toplam 5. Hatırlatma kur. Bir ilacı okuttuktan sonra Hatırlatma kur tuşuna basın. Saati seçin ve en alttaki Kaydet tuşuna basın. Her gün o saatte bildirim gelir. Devam etmek için en alttaki İleri tuşuna basın."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Rehber kapatıldı. Ayarlar ekranı."
 ```
 
 #### j5. Yardım tuşları
@@ -1062,21 +1273,63 @@ Uygulama: "Rehber kapatıldı."
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: "Yardım" düğmesine bastı
-Uygulama: "Ana ekran. En üstte kamera var; ilacın karekodunu kameraya tutunca adını ve son kullanma tarihini söylerim. Kamera kapalıysa Kamerayı aç tuşuna basın. Hatırlatma kur: son okutulan ilaç için saat seçip her gün hatırlatma kurar. Aldım: ilacınızı aldığınızı kaydeder. Tekrar söyle: son söylediğimi tekrarlar. Sesli komut ver: mikrofonu açar; komutları duymak için yardım deyin. Hatırlatmalarım: kurulu hatırlatmaları okur. Bugün ilacımı aldım mı: bugünkü kayıtları okur. Ayarlar: konuşma hızı, yazı boyutu, renkler ve diğer ayarlar. Ekranın en altında hatırlatmalarınızın listesi var."
-Kullanıcı: "Hatırlatmalarım yardımı" düğmesine bastı
-Uygulama: "Hatırlatmalarım bölümü. Her satırda saat, ilacın adı ve varsa notunuz yazar. Sil tuşu o hatırlatmayı sorup siler. Not tuşu notu ekler ya da değiştirir. Listeyi baştan dinlemek için Hatırlatmalarım tuşuna basın."
+Uygulama: "Ana ekran. En üstte kamera var; ilacın karekodunu kameraya tutunca adını miligramıyla birlikte ve son kullanma tarihini söylerim. Altında dört tuş var. Sol üstte Hatırlatma kur: son okutulan ilaç için saat seçer. Hatırlatma gelince bu tuş Ertele olur. Sağ üstte Aldım: ilacınızı aldığınızı kaydeder. Ortada Tekrar söyle: son söylediğimi tekrarlar. En altta Sesli komut ver: mikrofonu açar; komutları duymak için yardım deyin. Sol üst köşedeki Menü tuşunda Hatırlatmalarım, Bugün ilacımı aldım mı, Fener ve Ayarlar var."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Yardım" düğmesine bastı
+Uygulama: "Menü. Hatırlatmalarım: kurulu hatırlatmaları açar. Bugün ilacımı aldım mı: bugünkü kayıtları okur. Fener: telefonun ışığını açar ya da kapatır ve kameraya döner. Ayarlar: konuşma hızı, yazı boyutu, renkler ve hatırlatma ayarları. Ana ekrana dönmek için sol üstteki Geri tuşuna basın. Geri tuşu hep sol üst köşede, Yardım tuşu hep sağ üst köşededir. Ekranın ana işlemi en alttadır."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Akşam 21:00'de Coraspin 100 miligram."
+Kullanıcı: "Yardım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. Önce kaç hatırlatmanız olduğunu söylerim. En alttaki Hepsini oku tuşu hepsini tek tek okur. Bir hatırlatmanın notunu değiştirmek ya da onu silmek için listede üstüne basın. Sildikten sonra kısa bir süre Geri al tuşu çıkar. Geri tuşu hep sol üst köşede, Yardım tuşu hep sağ üst köşededir. Ekranın ana işlemi en alttadır."
+Kullanıcı: listede 21:00 hatırlatmasına bastı
+Uygulama: "Hatırlatma ekranı. Her gün akşam saat 21:00, Coraspin 100 miligram."
+Kullanıcı: "Yardım" düğmesine bastı
+Uygulama: "Hatırlatma ekranı. Saat, ilacın adı ve miligramı, varsa notunuz yazar. Sil tuşu sorduktan sonra siler; kısa bir süre geri alabilirsiniz. En alttaki tuş notu ekler ya da değiştirir. Geri tuşu hep sol üst köşede, Yardım tuşu hep sağ üst köşededir. Ekranın ana işlemi en alttadır."
+Kullanıcı: "Not ekle" düğmesine bastı
+Uygulama: "Not ekranı, Coraspin 100 miligram. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
+Kullanıcı: "Yardım" düğmesine bastı
+Uygulama: "Not ekranı. Notunuzu kutuya klavyeyle yazabilir ya da Notu sesle söyle tuşuna basıp söyleyebilirsiniz. Notu sil notu kaldırır. En alttaki Kaydet notu saklar. Değiştirmeden çıkmak için sol üstteki Geri tuşuna basın. Not, hatırlatma okunurken ilacın adından sonra okunur. Geri tuşu hep sol üst köşede, Yardım tuşu hep sağ üst köşededir. Ekranın ana işlemi en alttadır."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Not değişmedi. Hatırlatma ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 Kullanıcı: Coraspin kutusunu tuttu
 Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
 Kullanıcı: "Hatırlatma kur" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için hatırlatma saati seçin. Seçili saat: Sabah 09:00."
+Uygulama: "Hatırlatma saati ekranı, Coraspin 100 miligram. Seçili saat: Sabah 09:00."
 Kullanıcı: "Yardım" düğmesine bastı
-Uygulama: "Hatırlatma saati ekranı. En üstte seçili saat yazılıdır. Sabah, öğle ve akşam tuşları hazır saatlerdir. Saat artı ve eksi saati, dakika artı ve eksi dakikayı beşer beşer değiştirir. Not ekle ile hatırlatmaya kendi notunuzu ekleyebilirsiniz. Kaydet hatırlatmayı kurar, Vazgeç kurmadan geri döner."
-Kullanıcı: "Vazgeç" düğmesine bastı
+Uygulama: "Hatırlatma saati ekranı. Ortada seçili saat yazılıdır. Hazır saat tuşu sırayla sabah, öğle ve akşam saatlerini seçer. Daha erken ve Daha geç tuşları saati 15 dakika değiştirir. En alttaki Kaydet hatırlatmayı kurar. Kurmadan çıkmak için sol üstteki Geri tuşuna basın. Geri tuşu hep sol üst köşede, Yardım tuşu hep sağ üst köşededir. Ekranın ana işlemi en alttadır."
+Kullanıcı: "Geri" düğmesine bastı
 Uygulama: "Hatırlatma kurulmadı."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Ayarlar" düğmesine bastı
-Uygulama: "Ayarlar ekranı. Seçenekleri duymak için Yardım tuşuna basın."
+Uygulama: "Ayarlar ekranı."
 Kullanıcı: "Yardım" düğmesine bastı
-Uygulama: "Ayarlar ekranı. Konuşma hızı: yavaş, normal ya da hızlı. Yazı boyutu: büyük ya da çok büyük. Renk teması: siyah üzerine sarı ya da siyah üzerine beyaz. Erteleme süresi: Ertele tuşunun kaç dakika sonra yeniden hatırlatacağı. Titreşim, dokunarak dinle, bip sesi ve iki kez dokununca dinle ayarlarını açıp kapatabilirsiniz. En altta ilk kullanım rehberini tekrar dinleme ve geri dönme tuşları var."
+Uygulama: "Ayarlar ekranı. Ses ve dokunma: konuşma hızı, dokunarak dinle, iki kez dokununca dinle ve bip sesi. Görünüm: yazı boyutu ve renkler. Hatırlatmalar: erteleme süresi, 10 dakika sonra tekrar hatırlatma ve titreşim. En altta ilk kullanım rehberi var. Geri tuşu hep sol üst köşede, Yardım tuşu hep sağ üst köşededir. Ekranın ana işlemi en alttadır."
+Kullanıcı: "Ses ve dokunma" düğmesine bastı
+Uygulama: "Ses ve dokunma ayarları."
+Kullanıcı: "Yardım" düğmesine bastı
+Uygulama: "Ses ve dokunma ayarları. Konuşma hızı tuşu her basışta sonraki hıza geçer: yavaş, normal, hızlı. Dokunarak dinle, iki kez dokununca dinle ve bip sesiyle yönlendirme tuşları açıp kapatır. Geri tuşu hep sol üst köşede, Yardım tuşu hep sağ üst köşededir. Ekranın ana işlemi en alttadır."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Görünüm" düğmesine bastı
+Uygulama: "Görünüm ayarları."
+Kullanıcı: "Yardım" düğmesine bastı
+Uygulama: "Görünüm ayarları. Yazı boyutu ve renk teması tuşları her basışta sonraki seçeneğe geçer. Geri tuşu hep sol üst köşede, Yardım tuşu hep sağ üst köşededir. Ekranın ana işlemi en alttadır."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Hatırlatmalar" düğmesine bastı
+Uygulama: "Hatırlatmalar ayarları."
+Kullanıcı: "Yardım" düğmesine bastı
+Uygulama: "Hatırlatma ayarları. Erteleme süresi tuşu her basışta sonraki süreye geçer: 5, 10 ya da 15 dakika. 10 dakika sonra tekrar hatırlat açıksa, Aldım denmezse bir kez daha hatırlatırım. Titreşimi de buradan açıp kapatabilirsiniz. Geri tuşu hep sol üst köşede, Yardım tuşu hep sağ üst köşededir. Ekranın ana işlemi en alttadır."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
 ```
 
 #### j6. Hatırlatmaya not (klavyeyle)
@@ -1087,16 +1340,24 @@ Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: Coraspin kutusunu tuttu
 Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
 Kullanıcı: "Hatırlatma kur" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için hatırlatma saati seçin. Seçili saat: Sabah 09:00."
+Uygulama: "Hatırlatma saati ekranı, Coraspin 100 miligram. Seçili saat: Sabah 09:00."
+Kullanıcı: "Kaydet" düğmesine bastı
+Uygulama: "Hatırlatma kuruldu. Her gün 09:00'da."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram."
+Kullanıcı: listede "09:00" hatırlatmasına bastı
+Uygulama: "Hatırlatma ekranı. Her gün sabah saat 09:00, Coraspin 100 miligram."
 Kullanıcı: "Not ekle" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için not ekranı. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
+Uygulama: "Not ekranı, Coraspin 100 miligram. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
 Kullanıcı: klavyeyle "mavi kutudaki" yazdı
 Kullanıcı: "Kaydet" düğmesine bastı
-Uygulama: "Not eklendi: mavi kutudaki. Kaydetmek için Kaydet tuşuna basın."
-Kullanıcı: "Kaydet" düğmesine bastı
-Uygulama: "Hatırlatma kuruldu. Her gün 09:00'da. Notunuz: mavi kutudaki."
+Uygulama: "Not kaydedildi. Notunuz: mavi kutudaki."
   (bildirim kuruldu: "Saat 09:00. Coraspin 100 miligram alma zamanı. Notunuz: mavi kutudaki.")
-Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı."
+Kullanıcı: "Hepsini oku" düğmesine bastı
 Uygulama: "1 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram. Notunuz: mavi kutudaki."
   (saat 09:00 oldu, bildirime dokunuldu)
 Uygulama: "Saat 09:00. Coraspin 100 miligram alma zamanı. Notunuz: mavi kutudaki. Aldım ya da Ertele düğmesine basın."
@@ -1107,8 +1368,14 @@ Uygulama: "Saat 09:00. Coraspin 100 miligram alma zamanı. Notunuz: mavi kutudak
 ```text
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Akşam 21:00'de Coraspin 100 miligram."
+Kullanıcı: listede "21:00" hatırlatmasına bastı
+Uygulama: "Hatırlatma ekranı. Her gün akşam saat 21:00, Coraspin 100 miligram."
 Kullanıcı: "Not ekle" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için not ekranı. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
+Uygulama: "Not ekranı, Coraspin 100 miligram. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
 Kullanıcı: "Notu sesle söyle" düğmesine bastı
   (mikrofon açıldı)
 Kullanıcı: "tok karnına beyaz kutudaki" dedi
@@ -1116,9 +1383,19 @@ Uygulama: "Notunuz: tok karnına beyaz kutudaki. Saklamak için Kaydet tuşuna b
 Kullanıcı: "Kaydet" düğmesine bastı
 Uygulama: "Not kaydedildi. Notunuz: tok karnına beyaz kutudaki."
 Kullanıcı: "Notu değiştir" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için not ekranı. Şu anki notunuz: tok karnına beyaz kutudaki. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
+Uygulama: "Not ekranı, Coraspin 100 miligram. Şu anki notunuz: tok karnına beyaz kutudaki. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
 Kullanıcı: "Notu sil" düğmesine bastı
-Uygulama: "Not silindi."
+Uygulama: "Not silinsin mi? Notunuz: tok karnına beyaz kutudaki."
+Kullanıcı: "Evet" düğmesine bastı
+Uygulama: "Not silindi. Geri almak için 30 saniye içinde Geri al tuşuna basın."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
+Kullanıcı: "Geri al" düğmesine bastı
+Uygulama: "Geri alındı. Notunuz: tok karnına beyaz kutudaki."
 ```
 
 ---
@@ -1133,7 +1410,7 @@ telefonda kontrol edilebilir:
 | --- | --- | --- |
 | Gerçek kamerayla okuma | Testte kamera görüntüsü yok; okuma sahte olarak gönderiliyor. | Farklı ışıkta (gün ışığı, loş oda) 3–4 farklı kutunun karekodunu ve barkodunu okutun. Ne kadar sürede okunduğuna bakın. |
 | Kutu yazısından tahmin (10 saniye) | Fotoğraf çekme ve yazı tanıma (ML Kit) yalnızca telefonda çalışıyor. Ayrıca uygulama gerçek saati kullandığı için testte "10 saniye bekleme" hızlandırılamıyor. | Kutunun ön yüzünü (karekodsuz tarafı) 10 saniye kameraya tutun. "Muhtemelen …" demeli; yanlış bir ilaç adı söylememeli. |
-| "Kutuyu yavaşça çevirin" ipucu (15 saniye) | Yukarıdakiyle aynı neden: gerçek saate bağlı. | Kamerayı 15 saniye boş bir yere tutun; ipucunu söylemeli, soru sormamalı, mikrofonu açmamalı. |
+| "Kutuyu biraz uzaklaştırın" / "Kutuyu çevirin" ipuçları (15 ve 45 saniye) | Yukarıdakiyle aynı neden: gerçek saate bağlı. | Kamerayı 15 saniye boş bir yere tutun; ipuçlarını sırayla söylemeli, soru sormamalı, mikrofonu açmamalı. |
 | Bip sesi | Bip, telefonun ses sistemiyle çalıyor. | Karekodu yarım gösterin ya da uzaktan tutun; yaklaştırdıkça bip hızlanmalı. |
 | Titreşim desenleri | Testte yalnızca hangi desenin istendiği görülüyor; titreşimin hissedilmesi telefonda. | Kutu okununca kısa; doğru ilaçta ve "Kaydet"/"Aldım"da iki kısa; tarihi geçmiş ya da yanlış kutuda tek uzun titreşim hissedilmeli. Ayarlar'da Titreşim kapatılınca hiç titrememeli. |
 | Konuşma hızının duyulması | Testte yalnızca ses motoruna verilen hız değeri görülüyor. | Ayarlar'da Yavaş / Normal / Hızlı'yı seçin; örnek cümle gerçekten farklı hızda okunmalı. |
@@ -1431,9 +1708,9 @@ Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: Coraspin kutusunu kameraya tuttu
 Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
-Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Kullanıcı: "Tekrar söyle" düğmesine bastı
   (konuşma kesildi)
-Uygulama: "1 hatırlatmanız var. Akşam 21:00'de Coraspin 100 miligram."
+Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
 Kullanıcı: uygulamanın hâlâ çalıştığını görmek için Majezik kutusunu tuttu
 Uygulama: "Majezik 100 miligram. Son kullanma tarihi Mart 2027."
 ```
@@ -1511,15 +1788,19 @@ Kullanıcı: Majezik kutusunu kameraya tuttu
 Uygulama: "Majezik 100 miligram. Son kullanma tarihi Mart 2027. Dikkat, bu hatırlatılan ilaç değil. Şu an hatırlatılan: Coraspin 100 miligram."
   (ilaç okunurken bildirim geldi, bildirime dokunuldu)
   (konuşma kesildi)
-Uygulama: "Saat 23:28. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Uygulama: "Saat 00:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
 Kullanıcı: "Aldım" düğmesine bastı
 Uygulama: "Kaydedildi. Coraspin 100 miligram bugün tekrar hatırlatılmayacak."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Ayarlar" düğmesine bastı
-Uygulama: "Ayarlar ekranı. Seçenekleri duymak için Yardım tuşuna basın."
+Uygulama: "Ayarlar ekranı."
   (Ayarlar açıkken bildirime dokunuldu)
-Kullanıcı: "Geri dön" düğmesine bastı
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
 Uygulama: "Ana ekran."
-Uygulama: "Saat 23:28. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Uygulama: "Saat 00:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
 Kullanıcı: uygulamanın hâlâ çalıştığını görmek için Coraspin kutusunu tuttu
 Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
 ```
@@ -1541,10 +1822,23 @@ Kullanıcı: "Hatırlatma kur" düğmesine bastı
 Uygulama: "Önce ilacın karekodunu okutun."
 Kullanıcı: "Aldım" düğmesine bastı
 Uygulama: "Kaydedildi."
+Kullanıcı: "Tekrar söyle" düğmesine bastı
+Uygulama: "Kaydedildi."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Bugün ilacımı aldım mı?" düğmesine bastı
-Uygulama: "Bugünkü kayıtlarınız. Bugün 1 aldım kaydı var: saat 23:29'da."
+  (konuşma kesildi)
+Uygulama: "Bugünkü kayıtlarınız. Bugün 1 aldım kaydı var: saat 00:26'da."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Hatırlatmalarım" düğmesine bastı
-Uygulama: "Kurulu hatırlatmanız yok."
+Uygulama: "Hatırlatmalarım ekranı. Kurulu hatırlatmanız yok."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
 ```
 
 #### m11. Beklenmedik hata
@@ -1555,12 +1849,12 @@ Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: Coraspin kutusunu tuttu
 Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
 Kullanıcı: "Hatırlatma kur" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için hatırlatma saati seçin. Seçili saat: Sabah 09:00."
+Uygulama: "Hatırlatma saati ekranı, Coraspin 100 miligram. Seçili saat: Sabah 09:00."
   (telefon bildirim izni sorulurken beklenmedik hata veriyor)
 Kullanıcı: "Kaydet" düğmesine bastı
 Uygulama: "Bir sorun oldu, tekrar deneyin."
 Kullanıcı: "Hatırlatma kur" düğmesine bastı
-Uygulama: "Coraspin 100 miligram için hatırlatma saati seçin. Seçili saat: Sabah 09:00."
+Uygulama: "Hatırlatma saati ekranı, Coraspin 100 miligram. Seçili saat: Sabah 09:00."
 Kullanıcı: "Kaydet" düğmesine bastı
 Uygulama: "Hatırlatma kuruldu. Her gün 09:00'da."
 Kullanıcı: uygulamanın hâlâ çalıştığını görmek için Majezik kutusunu tuttu
@@ -1571,7 +1865,7 @@ Uygulama: "Majezik 100 miligram. Son kullanma tarihi Mart 2027."
 
 ```text
 Kullanıcı: uygulamayı açtı
-Uygulama: "Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını ve son kullanma tarihini söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Tuşlara bir kez dokununca adlarını söylerim, iki kez dokununca çalışırlar. Devam etmek için İleri, rehberi geçmek için Atla tuşuna basın."
+Uygulama: "İlk kullanım rehberi. Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını miligramıyla birlikte ve son kullanma tarihini söylerim. Kod bulunamazsa nasıl tutacağınızı söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Tuşlara bir kez dokununca adlarını söylerim, iki kez dokununca çalışırlar. Devam etmek için en alttaki İleri tuşuna basın. Rehberi kapatmak için sol üstteki Geri tuşuna basın."
 Kullanıcı: rehber açıkken Coraspin kutusunu tuttu
 ```
 
@@ -1580,14 +1874,16 @@ Kullanıcı: rehber açıkken Coraspin kutusunu tuttu
 ```text
   (Coraspin hatırlatmasının saati geldi, bildirime dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 23:28. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Uygulama: "Saat 00:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
 Kullanıcı: "Aldım" düğmesine bastı
 Uygulama: "Kaydedildi. Coraspin 100 miligram bugün tekrar hatırlatılmayacak."
 Kullanıcı: Aldım dedikten sonra Majezik kutusunu kameraya tuttu
 Uygulama: "Majezik 100 miligram. Son kullanma tarihi Mart 2027."
-  (listede "Bugün alındı, saat 23:28" yazıyor)
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
 Kullanıcı: "Hatırlatmalarım" düğmesine bastı
-Uygulama: "1 hatırlatmanız var. Gece 23:28'de Coraspin 100 miligram. Bugün alındı, saat 23:28."
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Gece 00:26'da Coraspin 100 miligram. Bugün alındı, saat 00:26."
+  (listede "Bugün alındı, saat 00:26" yazıyor)
 ```
 
 #### f4. İki bekleyen hatırlatma
@@ -1595,7 +1891,7 @@ Uygulama: "1 hatırlatmanız var. Gece 23:28'de Coraspin 100 miligram. Bugün al
 ```text
   (aynı saatte Coraspin ve Majezik hatırlatması var; Coraspin bildirimine dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 23:28. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
+Uygulama: "Saat 00:26. Coraspin 100 miligram alma zamanı. Aldım ya da Ertele düğmesine basın."
 Kullanıcı: önce Majezik kutusunu tuttu
 Uygulama: "Majezik 100 miligram. Son kullanma tarihi Mart 2027. Evet, doğru ilaç."
 Kullanıcı: "Aldım" düğmesine bastı
@@ -1644,3 +1940,386 @@ yüzünden güncellendi:
    uygulama takılmamalı, iki ses üst üste binmemeli, kırmızı hata ekranı
    çıkmamalı.
 9. TalkBack açıkken 2–3. adımları bir kez tekrarlayın.
+
+---
+
+## 11. Erişilebilirlik incelemesi
+
+Yeni özellikten önce, uygulamanın tamamı **yalnızca görme engelli kişilerin
+kullanacağı** gözüyle incelendi. İstenen her madde için önce mevcut durum
+bulundu, eksikler düzeltildi ve testlerle denetlendi. Bütün değişiklikler
+tek, ayrı bir commit'tedir.
+
+### 11.1 Bulgular ve yapılan değişiklikler
+
+| # | İstenen | Bulgu (önceki durum) | Yapılan değişiklik | Test |
+| --- | --- | --- | --- | --- |
+| 1 | Her ekranda en fazla 3–4 büyük tuş | Ana ekranda 9 büyük tuş (Hatırlatma kur, Aldım, Tekrar söyle, Sesli komut ver, Hatırlatmalarım, Bugün aldım mı, Fener, Yardım, Ayarlar), iki ayar anahtarı ve her hatırlatma için Sil ve Not tuşları vardı. Saat seçme ekranında 11, Ayarlar'da 17 tuş vardı. | **Ana ekran:** 4 büyük tuş — [Hatırlatma kur / Ertele / Geri al] [Aldım], Tekrar söyle, en altta Sesli komut ver. Diğerleri sol üstteki **Menü**'ye taşındı (Hatırlatmalarım, Bugün ilacımı aldım mı?, Fener, Ayarlar). Hatırlatma listesi ayrı ekran; her satır tek tuş, Sil ve Not hatırlatmanın kendi ekranında. **Saat seçme:** Hazır saat, Daha erken, Daha geç + en altta Kaydet. **Ayarlar** üç gruba bölündü; değerli ayarlar tek tuş ("Konuşma hızı: Normal", her basışta sonraki). Not ekranındaki Vazgeç, rehberdeki Atla kaldırıldı (Geri aynı işi yapıyor). | `ekran_test` (ana ekranda 4 tuş, alt ekranlarda ≤ 4), n2 |
+| 1a | Tuşlar her ekranda aynı yerde | Geri tuşu yoktu (ekrana göre "Vazgeç", "Geri dön", "Atla" farklı yerlerde); Kaydet bazen ortada, Yardım bazen listenin içindeydi. | Ortak `EkranIskeleti`: **sol üst** Geri (ana ekranda Menü), **sağ üst** Yardım, **ana işlem en altta** sabit (kaydırılmaz). Köşe tuşları 120 piksel genişliğinde sabit; yazı büyüyünce küçülerek sığar. | `ekran_test` ("alt ekranlarda da Geri sol üstte, ana işlem en altta"; 8 ekranda konum ölçülüyor) |
+| 1b | "Başka ilaç ekle" ekranı kalabalıklaştırmasın | Bu akış henüz yok. | Yeni akış için yer hazır: ana ekranda 4 tuş, Menü'de 4 tuş dolu; yeni akış kendi ekranında `EkranIskeleti` ile (Geri sol üst, ana işlem en alt) yapılmalı. | – |
+| 2 | Her ekran açılınca adını söylesin | Ayarlar ("Ayarlar ekranı. Seçenekleri duymak için…") dışında hiçbir ekran adını söylemiyordu; saat ekranı "… için hatırlatma saati seçin", not ekranı yalnızca ilacın adını söylüyordu. Geri dönülünce hiçbir şey söylenmiyordu. | Her ekran açılınca kısa cümle: "Menü.", "Hatırlatmalarım ekranı.", "Hatırlatma ekranı.", "Not ekranı, Coraspin 100 miligram.", "Hatırlatma saati ekranı, …", "Ayarlar ekranı.", "Ses ve dokunma ayarları.", "İlk kullanım rehberi. …". Geri dönülünce de dönülen ekranın adı ("Ana ekran.", "Menü.", "Ayarlar ekranı."). Ana ekran açılışta "İlaç Asistanı hazır." der (uygulamanın adı; eski testler bu cümleyi bekliyor). | n1 |
+| 3 | Kod bulunamazsa yönlendirme; kod görününce bip hızlansın | Bip zaten vardı (kod ortaya ve kameraya yaklaştıkça hızlanıyor). Bulunamazsa tek bir ipucu vardı: "Kutuyu yavaşça çevirin, karekod genelde kutunun yan yüzündedir." (15. ve 45. saniyede aynı cümle). | İki farklı ipucu sırayla: 15 saniye: "Kod bulunamadı. Kutuyu biraz uzaklaştırın." 45 saniye: "Kutuyu çevirin, kod diğer yüzde olabilir." Sonra kod görünene kadar susar (kendiliğinden konuşmayı sınırlamak için). Bip davranışı değişmedi. | `bip_test` |
+| 4 | İlaç adıyla birlikte doz | Kısa ad "Coraspin 100 miligram" diyordu, ama gerçek listede rakam içeren 18.001 addan **1.138'inde doz düşüyordu**: I.U., IU, MIU, ÜNİTE gibi birimler tanınmıyordu ("D-COLEFOR 50.000 I.U." → yalnızca "D-colefor"). Kutu yazısından tahminde doz okunamazsa yalnızca marka söyleniyordu. | Birimler eklendi: "D-colefor 50.000 ünite", "… 3 milyon ünite", "… 100 ünite". Kalan dozsuz adların çoğu iğne ucu, şırınga gibi ürünler. Kutu yazısından yalnız marka okunursa: "muhtemelen Ornekspirin; miligram bilgisi okunamadı." Ad söylenen bütün yerler (okutma, hatırlatma kurma, bildirim, liste, silme onayı, bugün aldım mı, not ekranı) aynı kısa adı kullanıyor. Yardım metinlerinde "dozu" yerine "miligramı" (tıbbi tavsiye denetimi "doz" kelimesini yasaklıyor). | `ilac_tanima_test` (eski kodda başarısız olduğu görüldü), l2 |
+| 5 | "Aldım" denmezse 10 dakika sonra bir kez daha; açık/kapalı ayarı | 10 **ve 20** dakika sonra iki tekrar vardı, kapatılamıyordu. | Tek tekrar: 10 dakika sonra ("İlacınızı aldınız mı?"). Ayarlar > Hatırlatmalar > **"10 dakika sonra tekrar hatırlat"** (varsayılan açık); sesle "tekrar hatırlatmayı kapat / aç". Değişince bütün bildirimler yeniden kurulur. Eski sürümün kurduğu 20 dakikalık bildirim de silinir. | d1, d2, d5, n5, `erisilebilirlik_birim_test` |
+| 6 | Geri alınamaz işlemden önce onay + "Geri al" | Hatırlatma silmeden önce onay vardı, geri alma yoktu. **Not silme onaysızdı.** | Hatırlatma ve not silme: önce onay (Evet/Hayır; Hayır solda, Evet sağda, ikisi de büyük), sonra **30 saniye "Geri al"**: ana ekranda "Hatırlatma kur"un yerinde, listede en üstte; sesle "geri al". Geri alınca bildirim de yeniden kurulur. 30 saniye sonra tuş kalkar ve "Geri alınacak bir işlem yok." denir. | e3, e9, j7 |
+| 7 | Uzun listede önce özet | Liste her zaman tamamen okunuyordu. | 3 ya da daha fazla hatırlatmada önce özet: "3 hatırlatmanız var, 1'i bekliyor." (bekleyen: saati bugün geçmiş, Aldım denmemiş). Ayrıntı: Hatırlatmalarım ekranının altındaki "Hepsini oku" ya da sesle "hepsini oku". "Bugün ilacımı aldım mı?" da önce sayıları söyler; bir dakika içinde ikinci basış ayrıntıyı okur. Kısa listeler eskisi gibi hemen okunur. | e7, e8, g3, `erisilebilirlik_birim_test` |
+| 8 | Mikrofon kendiliğinden açılmasın; her işlem sesle de yapılabilsin | Mikrofon zaten yalnızca "Sesli komut ver" (ve not ekranında "Notu sesle söyle") ile açılıyordu. Sesli komut sırasında uygulamanın sorduğu sorular (onay, saat) aynı tuşla başlatılmış akışın parçası. Not ekleme, ayarlar, menü, geri alma, liste ayrıntısı sesle yapılamıyordu. | Yeni sesli komutlar: "geri al", "hepsini oku", "dokuzdaki hatırlatmaya not ekle", "menüyü aç", "ayarları aç", "rehberi aç", "daha yavaş konuş", "yazıları büyüt", "sarı temaya geç", "erteleme süresini 15 dakika yap", "tekrar hatırlatmayı kapat", "titreşimi kapat", "dokunarak dinlemeyi kapat". Sesli "yardım" bunları da sayar. "Ekrana iki kez dokununca dinle" ayarı (kullanıcının açması gereken bir hareket, varsayılan kapalı) korundu. | n5, i4, k1–k3, `erisilebilirlik_birim_test` |
+| 9a | TalkBack açıkken tuşlar doğru okunsun | **Hata bulundu:** ayrıca adı verilmemiş büyük tuşlarda (ör. "Hatırlatma kur", "Aldım", Menü'deki tuşlar) TalkBack'in ilk odaklandığı katmanda ad yoktu, yalnızca ipucu vardı; ad içteki ikinci bir katmandaydı. TalkBack tuşu iki parça ya da adsız okuyabilirdi. | Her büyük tuş TalkBack'te tek parça: ad, ipucu, "kullanılamıyor" durumu tek düğümde. Bütün ekranlar Flutter'ın "her tuşun adı var" ve "dokunma alanı en az 48 piksel" kurallarıyla, ayrıca "ad iki kez okunmuyor" denetimiyle test edildi (ana ekran, Menü, Hatırlatmalarım, Hatırlatma, Not, Ayarlar ve üç grubu, rehber, saat seçme). | n2 (düzeltmeden önce ana ekranda adsız tuş buldu) |
+| 9b | "Dokunarak dinle" TalkBack hareketleriyle çakışmasın | TalkBack açıkken mod zaten devre dışıydı (i5). TalkBack'in "iki kez dokun" hareketinin gönderdiği erişilebilirlik eylemi ayrıca denenmemişti. | TalkBack'in iki kez dokunma eylemi (semantik "dokun" eylemi) tuşu **bir kerede** çalıştırıyor; "Çalıştırmak için iki kez dokunun" tanıtımı hiç gelmiyor; cümleler ses motoruna değil TalkBack'e gidiyor. | n3, i5 |
+| 9c | Hız ayarı uygulansın | Ayarlar'dan seçilen hız ses motoruna veriliyordu (h3). | Açılışta kayıtlı hız, Ayarlar'daki değişiklik ve sesli komut ("daha yavaş konuş") ses motoruna doğru oranla gidiyor (Android hızı ikiyle çarptığı için oran = çarpan / 2). TalkBack açıkken TalkBack kendi hızıyla okur (bölüm 6.3). | n4, h3 |
+| + | Çok büyük yazı | 2 kat yazıda alt tuş çok uzayıp kaydırılan alanı 79 piksele indiriyordu; "Hatırlatma kur"a ulaşılamıyordu. | Yazı çok büyükse bütün tuşlar aynı sırayla tek kaydırılan alanda; Sesli komut ver yine en sonda. | `ekran_test`, h6 |
+
+### 11.2 Değiştirilen eski testler ve nedenleri
+
+Eski testlerin beklentisi yalnızca **istenen davranış değişikliğini** sabitlediği
+yerde değiştirildi. Gezinme değişen yerlerde (ör. "Hatırlatmalarım" artık
+Menü'de) test aynı şeyi yeni yoldan denetliyor.
+
+| Dosya (test) | Değişiklik | Neden |
+| --- | --- | --- |
+| `sahte_telefon.dart` | Yardımcılar: `menudenSec`, `hatirlatmayiAc`, `hatirlatmalardaVar`, `anaEkranaDon` | Liste ve ayarlar artık Menü'de |
+| `ekran_test.dart` | Tuş sayısı/konum testleri yeni düzene göre; liste, ayarlar ve "bugün aldım mı" Menü'den; saat ekranı yeni tuşlarla; silme sonrası "Geri al" | Madde 1, 1a, 6 |
+| `bip_test.dart` | İpucu cümlesi testi iki cümleye | Madde 3 |
+| `ilac_tanima_test.dart` | Yalnız marka okunduğunda "miligram bilgisi okunamadı" eklendi; ünite testleri yeni | Madde 4 |
+| b1, b3 | "Akşam 20:00 / Dakika + / Saat –" yerine "Hazır saat / Daha erken / Daha geç"; "Vazgeç" yerine "Geri" | Madde 1, 1a |
+| c1–c3, c5, e1–e6, f3 | Liste denetimi Menü > Hatırlatmalarım'dan; silme sonrası cümleye "Geri al" eklendi | Madde 1, 6 |
+| d1, d2 | 20 dakikalık tekrar yerine tek 10 dakikalık tekrar | Madde 5 (istenen değişiklik) |
+| g1 | "Bugün ilacımı aldım mı?" Menü'den | Madde 1 |
+| h1, h3, h5, h6 | Ayarlar Menü'de ve gruplu; seçenekler sırayla değişen tek tuş; "Geri dön" yerine "Geri" | Madde 1, 1a |
+| i1, i2, i4, i6 | Ayarlar/Hatırlatmalarım Menü'den; ekran adı cümlesi | Madde 1, 2 |
+| j1 | Sesli yardım cümlesi yeni komutları da sayıyor (eski komutlar aynen içinde) | Madde 8 |
+| j3, j4 | Rehber açılınca adını söylüyor; "Atla" yerine "Geri" | Madde 1a, 2 |
+| j5 | Bütün ekranlardaki Yardım tuşu (ana ekran, Menü, Hatırlatmalarım, Hatırlatma, Not, saat seçme, Ayarlar ve 3 grup) | Madde 1a |
+| j6, j7 | Not, saat ekranından değil hatırlatmanın ekranından ekleniyor; not silme onay istiyor ve geri alınabiliyor | Madde 1, 6 |
+| m3, m8, m9 | "Hatırlatmalarım", "Ayarlar", "Bugün aldım mı" Menü'den | Madde 1 |
+| `yeni_ozellikler_test.dart` (rehber) | İlk adımın sonu "Atla tuşuna basın" yerine "Rehberi kapatmak için sol üstteki Geri tuşuna basın" | Madde 1a |
+
+### 11.3 Yeni testler
+
+| Test | Ne denetliyor |
+| --- | --- |
+| `test/erisilebilirlik_birim_test.dart` (13) | Yeni sesli komutlar, eski komutların değişmediği, "1'i / 2'si / 3'ü" ekleri, uzun liste özeti ve bekleyen sayısı, "bugün aldım mı" özeti, geri ekleme, Hazır saat / Daha erken / Daha geç, tekrar hatırlatma ayarı |
+| d5 | Tekrar hatırlatma kapatılınca 10 dakikalık bildirim silinir, açılınca geri gelir |
+| e7, e8 | Uzun listede önce özet (tuşla ve sesle), "Hepsini oku" ile ayrıntı |
+| e9 | Sesle silme, sesle geri alma, 30 saniye sonra geri alınamaması |
+| g3 | "Bugün aldım mı?" önce sayılar, ikinci basışta ayrıntı |
+| n1 | 11 ekranın açılınca ve geri dönülünce adını söylemesi |
+| n2 | TalkBack açıkken 11 ekranda her tuşun adı, dokunma alanı, adın iki kez okunmaması |
+| n3 | Dokunarak dinle açıkken TalkBack'in iki kez dokunma eylemi tuşu bir kerede çalıştırır |
+| n4 | Konuşma hızı açılışta, sesle ve Ayarlar'dan ses motoruna uygulanır |
+| n5 | Ayar, not, menü ve ayarlar sesle; mikrofon yalnızca tuşla açılır |
+| `ekran_test` (yeni test) | 8 alt ekranda Geri sol üstte, Yardım sağ üstte, ana işlem en altta, en fazla 4 büyük tuş |
+| `ilac_tanima_test` (yeni test) | I.U. / IU / MIU / ÜNİTE dozlarının söylenmesi (eski kodda başarısız) |
+
+Sonuç: **359 testin hepsi geçti** (önceki 334 + 25 yeni). `flutter analyze`:
+hata ve uyarı yok; 12 bilgi notu (önceki 10 + yeni iki ekran dosyasında aynı
+"`material.dart` eski" notu). Kod kapsamı **%90,3** (3.061 satırın 2.763'ü;
+yeni Menü ve Hatırlatmalarım ekranları %96,7 ve %100).
+
+### 11.4 Bilinçli bırakılanlar
+
+- **"Ekrana iki kez dokununca dinle"** ayarı korundu: mikrofonu kendiliğinden
+  açmaz, kullanıcının yaptığı bir hareketle açar; varsayılan kapalıdır ve
+  Dokunarak dinle ya da TalkBack açıkken çalışmaz.
+- **Türkçe ses yoksa** çıkan "Ses ayarlarını aç" tuşu ana ekranda beşinci bir
+  tuş olur; yalnızca ses yüklü değilken görünür ve uygulamanın konuşabilmesi
+  için gerekli olduğundan kaldırılmadı.
+- **Ana ekranın açılış cümlesi** "İlaç Asistanı hazır." olarak kaldı (ekranın
+  ve uygulamanın adı); geri dönüldüğünde "Ana ekran." denir.
+- Uzun liste sınırı **3** hatırlatmadır; 1–2 hatırlatma hemen okunur.
+
+### 11.5 Telefonda denenecekler
+
+1. TalkBack açın. Her ekranda parmağınızı ekranda gezdirin: her tuş bir kez
+   ve tek parça okunmalı (ör. "Hatırlatma kur, düğme, Son okutulan ilaç için
+   saat seçip…"). Sol üstte Geri/Menü, sağ üstte Yardım, en altta ana işlem.
+2. TalkBack açıkken iki kez dokunarak tuşları çalıştırın: tuş bir kerede
+   çalışmalı, uygulama "Çalıştırmak için iki kez dokunun" dememeli.
+3. TalkBack kapalı, Dokunarak dinle açık: bir dokunuş adı söylemeli, ikinci
+   dokunuş çalıştırmalı.
+4. Ayarlar > Ses ve dokunma > Konuşma hızı'na üç kez basın: her basışta hız
+   duyulur biçimde değişmeli. TalkBack açıkken TalkBack'in kendi hızı geçerli.
+5. Kamerayı 15 saniye boş yere tutun: "Kutuyu biraz uzaklaştırın"; 45.
+   saniyede "Kutuyu çevirin, kod diğer yüzde olabilir" demeli. Kodu yarım
+   gösterin: bip, yaklaştırınca hızlanmalı.
+6. 2 dakika sonrasına hatırlatma kurun, bildirime dokunmayın: 10 dakika sonra
+   bir kez "İlacınızı aldınız mı?" gelmeli, 20. dakikada gelmemeli. Ayarı
+   kapatıp yeniden deneyin: tekrar gelmemeli.
+7. Bir hatırlatmayı silin: onay sorulmalı; ardından ana ekranda "Geri al"
+   görünmeli, basınca hatırlatma ve bildirimi geri gelmeli.
+8. 3 hatırlatma kurun, Menü > Hatırlatmalarım: önce özet okunmalı, "Hepsini
+   oku" ayrıntıyı okumalı.
+9. Telefonun yazı boyutunu en büyüğe alın: bütün tuşlara kaydırarak
+   ulaşılabilmeli, Geri ve Yardım köşelerde kalmalı.
+
+### 11.6 Yeni senaryoların dökümleri
+
+#### d5. Tekrar hatırlatma ayarı
+
+```text
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Ayarlar" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Hatırlatmalar" düğmesine bastı
+Uygulama: "Hatırlatmalar ayarları."
+Kullanıcı: "10 dakika sonra tekrar hatırlat" düğmesine bastı
+Uygulama: "Tekrar hatırlatma kapatıldı."
+  (bildirim kurulu: 2026-12-30T20:00:00 "İlaç zamanı")
+Kullanıcı: "10 dakika sonra tekrar hatırlat" düğmesine bastı
+Uygulama: "Tekrar hatırlatma açıldı. Aldım denmezse 10 dakika sonra bir kez daha hatırlatırım."
+```
+
+#### e7. Uzun listede önce özet
+
+```text
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 3 hatırlatmanız var, 1'i bekliyor. Hepsini duymak için en alttaki Hepsini oku tuşuna basın."
+Kullanıcı: "Hepsini oku" düğmesine bastı
+Uygulama: "3 hatırlatmanız var. Gece 00:00'da Coraspin 100 miligram. Gece 23:58'de Majezik 100 miligram. Gece 23:59'da Coraspin 100 miligram."
+```
+
+#### e8. Uzun listeyi sesle okuma
+
+```text
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "hatırlatmalarımı oku" dedi
+Uygulama: "3 hatırlatmanız var, 1'i bekliyor. Hepsini duymak için Sesli komut ver tuşuna basıp hepsini oku deyin."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "hepsini oku" dedi
+Uygulama: "3 hatırlatmanız var. Gece 00:00'da Coraspin 100 miligram. Gece 23:58'de Majezik 100 miligram. Gece 23:59'da Coraspin 100 miligram."
+```
+
+#### e9. Silmeyi geri alma
+
+```text
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "akşam dokuzdaki hatırlatmayı sil" dedi
+Uygulama: "Akşam 21:00 Majezik 100 miligram hatırlatması silinsin mi?"
+  (mikrofon açıldı)
+Kullanıcı: "evet" dedi
+Uygulama: "Hatırlatma silindi. Geri almak için 30 saniye içinde Sesli komut ver tuşuna basıp geri al deyin."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "geri al" dedi
+Uygulama: "Geri alındı. Akşam 21:00 Majezik 100 miligram hatırlatması yeniden kuruldu."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 2 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram. Akşam 21:00'de Majezik 100 miligram."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "akşam dokuzdaki hatırlatmayı sil" dedi
+Uygulama: "Akşam 21:00 Majezik 100 miligram hatırlatması silinsin mi?"
+  (mikrofon açıldı)
+Kullanıcı: "evet" dedi
+Uygulama: "Hatırlatma silindi. Geri almak için 30 saniye içinde Sesli komut ver tuşuna basıp geri al deyin."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "geri al" dedi
+Uygulama: "Geri alınacak bir işlem yok."
+```
+
+#### g3. Uzun listede önce özet
+
+```text
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Bugün ilacımı aldım mı?" düğmesine bastı
+Uygulama: "Bugün 3 hatırlatmanız var. Aldınız: 0. Aldım kaydı olmayan: 1. Saati gelmeyen: 2. Hepsini duymak için bu tuşa bir kez daha basın."
+Kullanıcı: "Bugün ilacımı aldım mı?" düğmesine bastı
+Uygulama: "Bugünkü kayıtlarınız. Gece 00:00 Coraspin 100 miligram: aldım kaydı yok. Gece 23:58 Coraspin 100 miligram: saati henüz gelmedi. Gece 23:59 Coraspin 100 miligram: saati henüz gelmedi."
+```
+
+#### n1. Her ekran adını söyler
+
+```text
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Akşam 21:00'de Coraspin 100 miligram."
+Kullanıcı: listede 21:00 hatırlatmasına bastı
+Uygulama: "Hatırlatma ekranı. Her gün akşam saat 21:00, Coraspin 100 miligram."
+Kullanıcı: "Not ekle" düğmesine bastı
+Uygulama: "Not ekranı, Coraspin 100 miligram. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Not değişmedi. Hatırlatma ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Ayarlar" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Ses ve dokunma" düğmesine bastı
+Uygulama: "Ses ve dokunma ayarları."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Görünüm" düğmesine bastı
+Uygulama: "Görünüm ayarları."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Hatırlatmalar" düğmesine bastı
+Uygulama: "Hatırlatmalar ayarları."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "İlk kullanım rehberi" düğmesine bastı
+Uygulama: "İlk kullanım rehberi. Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını miligramıyla birlikte ve son kullanma tarihini söylerim. Kod bulunamazsa nasıl tutacağınızı söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Devam etmek için en alttaki İleri tuşuna basın. Rehberi kapatmak için sol üstteki Geri tuşuna basın."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Rehber kapatıldı. Ayarlar ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
+Kullanıcı: Coraspin kutusunu tuttu
+Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
+Kullanıcı: "Hatırlatma kur" düğmesine bastı
+Uygulama: "Hatırlatma saati ekranı, Coraspin 100 miligram. Seçili saat: Sabah 09:00."
+```
+
+#### n2. TalkBack ile tuş adları
+
+```text
+  (TalkBack açık)
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Hatırlatmalarım" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı. 1 hatırlatmanız var. Akşam 21:00'de Coraspin 100 miligram."
+Uygulama: "Hatırlatma ekranı. Her gün akşam saat 21:00, Coraspin 100 miligram."
+Kullanıcı: "Not ekle" düğmesine bastı
+Uygulama: "Not ekranı, Coraspin 100 miligram. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Not değişmedi. Hatırlatma ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Hatırlatmalarım ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Ayarlar" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Ses ve dokunma" düğmesine bastı
+Uygulama: "Ses ve dokunma ayarları."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Görünüm" düğmesine bastı
+Uygulama: "Görünüm ayarları."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Hatırlatmalar" düğmesine bastı
+Uygulama: "Hatırlatmalar ayarları."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "İlk kullanım rehberi" düğmesine bastı
+Uygulama: "İlk kullanım rehberi. Adım 1, toplam 5. İlaç okutma. İlacın kutusundaki karekodu telefonun arkasındaki kameraya tutun. İlacın adını miligramıyla birlikte ve son kullanma tarihini söylerim. Kod bulunamazsa nasıl tutacağınızı söylerim. Kamera kapalıysa önce Kamerayı aç tuşuna basın. Devam etmek için en alttaki İleri tuşuna basın. Rehberi kapatmak için sol üstteki Geri tuşuna basın."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Rehber kapatıldı. Ayarlar ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
+Kullanıcı: Coraspin kutusunu tuttu
+Uygulama: "Coraspin 100 miligram. Son kullanma tarihi Mart 2027."
+Kullanıcı: "Hatırlatma kur" düğmesine bastı
+Uygulama: "Hatırlatma saati ekranı, Coraspin 100 miligram. Seçili saat: Sabah 09:00."
+  (ana ekran, Menü, Hatırlatmalarım, hatırlatma, not, Ayarlar, üç ayar grubu, rehber ve saat seçme ekranlarında her tuşun TalkBack adı var, hiçbiri iki kez okunmuyor, dokunma alanları 48 pikselden büyük)
+```
+
+#### n3. TalkBack hareketleriyle çakışma yok
+
+```text
+  (TalkBack açık)
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: TalkBack ile "Hatırlatma kur" tuşuna iki kez dokundu
+Uygulama: "Önce ilacın karekodunu okutun."
+Kullanıcı: TalkBack ile "Menü" tuşuna iki kez dokundu
+Uygulama: "Menü."
+Kullanıcı: TalkBack ile "Geri" tuşuna iki kez dokundu
+Uygulama: "Ana ekran."
+```
+
+#### n4. Konuşma hızı uygulanır
+
+```text
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "daha yavaş konuş" dedi
+Uygulama: "Konuşma hızı: Yavaş. Bu cümleyi yavaş hızda okuyorum."
+Kullanıcı: "Menü" düğmesine bastı
+Uygulama: "Menü."
+Kullanıcı: "Ayarlar" düğmesine bastı
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Ses ve dokunma" düğmesine bastı
+Uygulama: "Ses ve dokunma ayarları."
+Kullanıcı: "Konuşma hızı: Yavaş" düğmesine bastı
+Uygulama: "Konuşma hızı: Normal. Bu cümleyi normal hızda okuyorum."
+  (ses motoruna verilen hızlar: [0.55, 0.7, 0.45, 0.55])
+```
+
+#### n5. Sesli komutla ayar, not, menü
+
+```text
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "tekrar hatırlatmayı kapat" dedi
+Uygulama: "Tekrar hatırlatma kapatıldı."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "tekrar hatırlatmayı aç" dedi
+Uygulama: "Tekrar hatırlatma açıldı. Aldım denmezse 10 dakika sonra bir kez daha hatırlatırım."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "titreşimi kapat" dedi
+Uygulama: "Titreşim kapatıldı."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "erteleme süresini 5 dakika yap" dedi
+Uygulama: "Erteleme süresi: 5 dakika. Ertele tuşu 5 dakika sonra yeniden hatırlatır."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "dokuzdaki hatırlatmaya not ekle" dedi
+Uygulama: "Not ekranı, Coraspin 100 miligram. Notu yazabilir ya da Notu sesle söyle tuşuna basabilirsiniz."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Not değişmedi."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "menüyü aç" dedi
+Uygulama: "Menü."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "ayarları aç" dedi
+Uygulama: "Ayarlar ekranı."
+Kullanıcı: "Geri" düğmesine bastı
+Uygulama: "Ana ekran."
+```

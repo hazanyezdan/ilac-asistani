@@ -51,10 +51,11 @@ Duration? bipAraligi(List<Offset> koseler, Size goruntu) {
   return Duration(milliseconds: aralik.round());
 }
 
-/// "15 saniyedir kod bulunamadı" ipucunun zamanlamasını tutar.
+/// "Kod bulunamadı" ipuçlarının zamanlamasını tutar.
 ///
-/// İlk ipucu, [ilkBekleme] boyunca boşta durup kod görülmezse verilir;
-/// sonra her [sonrakiBekleme]'de bir tekrarlanır, en fazla [enFazla] kez.
+/// İlk ipucu ("Kutuyu biraz uzaklaştırın"), [ilkBekleme] boyunca boşta durup
+/// kod görülmezse verilir; ikincisi ("Kutuyu çevirin, kod diğer yüzde
+/// olabilir") [sonrakiBekleme] sonra. En fazla [enFazla] ipucu verilir.
 /// Uygulamanın meşgul olduğu (konuştuğu, dinlediği) süre sayılmaz. Bir kod
 /// görülünce her şey baştan başlar.
 class AramaIpucu {
@@ -64,8 +65,15 @@ class AramaIpucu {
     this.enFazla = 2,
   });
 
-  static const String metin =
-      'Kutuyu yavaşça çevirin, karekod genelde kutunun yan yüzündedir.';
+  /// Sırayla verilen ipuçları. Çoğu okunamama kutu kameraya çok yakın
+  /// tutulduğu için olur; o yüzden önce uzaklaştırmak söylenir.
+  static const List<String> ipuclari = [
+    'Kod bulunamadı. Kutuyu biraz uzaklaştırın.',
+    'Kutuyu çevirin, kod diğer yüzde olabilir.',
+  ];
+
+  /// Son verilen ipucunun cümlesi ([ipucuVerilsinMi] `true` döndükten sonra).
+  String get metin => ipuclari[(_verilen - 1).clamp(0, ipuclari.length - 1)];
 
   final Duration ilkBekleme;
   final Duration sonrakiBekleme;

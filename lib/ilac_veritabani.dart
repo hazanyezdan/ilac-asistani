@@ -78,10 +78,15 @@ String konusmaIcinAd(String ad) {
     'g': 'gram',
     'iu': 'ünite',
     'ui': 'ünite',
+    'i.u.': 'ünite',
+    'i.u': 'ünite',
+    'miu': 'milyon ünite',
+    'unite': 'ünite',
+    'u': 'ünite',
   };
   kisaltmalar.forEach((kisa, uzun) {
     metin = metin.replaceAllMapped(
-      RegExp('(?<=[0-9 ])$kisa(?=[ /),]|\$)'),
+      RegExp('(?<=[0-9 ])${RegExp.escape(kisa)}(?=[ /),]|\$)'),
       (_) => ' $uzun',
     );
   });
@@ -95,7 +100,8 @@ String konusmaIcinAd(String ad) {
 
 /// Doz birimleri. Tek harfli "G" yalnızca önünde boşluk varsa birimdir
 /// ("30 G" gram, ama "32G" iğne kalınlığıdır).
-const String _birim = r'(?:\s*(?:MCG|MG|ML|IU|UI|µG)\b|\s+(?:GRAM|GR|G)\b)';
+const String _birim =
+    r'(?:\s*(?:MCG|MG|ML|IU|UI|µG|MIU|UNITE|U)\b|\s*I\.\s?U\.?|\s+(?:GRAM|GR|G)\b)';
 const String _sayi = r'\d+(?:[.,]\d+)?';
 
 /// Adın ilk kısmı: marka ve doz ("CORASPIN 100 MG 30 ENTERIK KAPLI TABLET"

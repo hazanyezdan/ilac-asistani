@@ -25,18 +25,26 @@ void main() {
     );
     await bas(tester, telefon, 'Hatırlatma kur');
     expect(find.text('09:00'), findsOneWidget);
-    await bas(tester, telefon, 'Akşam 20:00');
-    await bas(tester, telefon, 'Dakika +');
-    await bas(tester, telefon, 'Dakika +');
-    await bas(tester, telefon, 'Saat –');
-    expect(find.text('19:10'), findsOneWidget);
+    // Hazır saat: 09:00 → 12:00 → 20:00; sonra 15'er dakika.
+    await bas(tester, telefon, 'Hazır saat');
+    await bas(tester, telefon, 'Hazır saat');
+    expect(find.text('20:00'), findsOneWidget);
+    await bas(tester, telefon, 'Daha erken');
+    await bas(tester, telefon, 'Daha erken');
+    await bas(tester, telefon, 'Daha erken');
+    await bas(tester, telefon, 'Daha erken');
+    await bas(tester, telefon, 'Daha geç');
+    expect(find.text('19:15'), findsOneWidget);
     await bas(tester, telefon, 'Kaydet', saniye: 3);
 
     expect(
       telefon.dokum.soylenenler.last,
-      startsWith('Hatırlatma kuruldu. Her gün 19:10'),
+      startsWith('Hatırlatma kuruldu. Her gün 19:15'),
     );
-    expect(await listedeVar(tester, 'Coraspin 100 miligram'), isTrue);
+    expect(
+      await hatirlatmalardaVar(tester, telefon, 'Coraspin 100 miligram'),
+      isTrue,
+    );
     expect(telefon.dinlemeSayisi, 0, reason: 'mikrofon açılmamalı');
     telefon.dokum.kaydet('b1', 'b1. "Hatırlatma kur" tuşuyla saat seçme');
     await uygulamayiKapat(tester);
@@ -51,7 +59,7 @@ void main() {
     await uygulamayiKapat(tester);
   }, variant: android);
 
-  testWidgets('b3: saat seçerken "Vazgeç"', (tester) async {
+  testWidgets('b3: saat seçerken "Geri"', (tester) async {
     await uygulamayiAc(tester, telefon);
     await kutuyuTut(
       tester,
@@ -60,10 +68,13 @@ void main() {
       'Majezik kutusunun karekodunu tuttu',
     );
     await bas(tester, telefon, 'Hatırlatma kur');
-    await bas(tester, telefon, 'Vazgeç');
+    await bas(tester, telefon, 'Geri');
     expect(telefon.dokum.soylenenler.last, 'Hatırlatma kurulmadı.');
-    expect(await listedeVar(tester, 'Hatırlatmalarım (0)'), isTrue);
-    telefon.dokum.kaydet('b3', 'b3. Saat seçerken "Vazgeç"');
+    expect(
+      await hatirlatmalardaVar(tester, telefon, 'Hatırlatmalarım (0)'),
+      isTrue,
+    );
+    telefon.dokum.kaydet('b3', 'b3. Saat seçerken "Geri"');
     await uygulamayiKapat(tester);
   }, variant: android);
 }

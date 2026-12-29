@@ -34,34 +34,42 @@ void main() {
     await uygulamayiAc(tester, telefon);
     expect(telefon.konusmaHizlari.last, KonusmaHizi.normal.oran);
 
-    await bas(tester, telefon, 'Ayarlar');
-    expect(
-      telefon.dokum.soylenenler.last,
-      'Ayarlar ekranı. Seçenekleri duymak için Yardım tuşuna basın.',
-    );
-    expect(find.text('Normal (seçili)'), findsOneWidget);
+    await menudenSec(tester, telefon, 'Ayarlar');
+    expect(telefon.dokum.soylenenler.last, 'Ayarlar ekranı.');
+    // Ayarlar üç gruba ayrıldı; her ekranda en fazla dört büyük tuş.
+    await bas(tester, telefon, 'Ses ve dokunma');
+    expect(telefon.dokum.soylenenler.last, 'Ses ve dokunma ayarları.');
+    expect(find.text('Konuşma hızı: Normal'), findsOneWidget);
 
-    await bas(tester, telefon, 'Yavaş');
+    // Her basış sonraki seçeneğe geçer: normal → hızlı → yavaş.
+    await bas(tester, telefon, 'Konuşma hızı: Normal');
+    expect(telefon.konusmaHizlari.last, KonusmaHizi.hizli.oran);
+    await bas(tester, telefon, 'Konuşma hızı: Hızlı');
     expect(telefon.konusmaHizlari.last, KonusmaHizi.yavas.oran);
     expect(
       telefon.dokum.soylenenler.last,
       'Konuşma hızı: Yavaş. Bu cümleyi yavaş hızda okuyorum.',
     );
+    await bas(tester, telefon, 'Geri');
+    expect(telefon.dokum.soylenenler.last, 'Ayarlar ekranı.');
 
-    await bas(tester, telefon, 'Çok büyük');
+    await bas(tester, telefon, 'Görünüm');
+    await bas(tester, telefon, 'Yazı boyutu: Büyük');
     expect(telefon.dokum.soylenenler.last, 'Yazı boyutu: Çok büyük.');
     expect(MediaQuery.textScalerOf(anaEkran(tester)).scale(10), 13);
 
-    await bas(tester, telefon, 'Siyah üzerine sarı');
+    await bas(tester, telefon, 'Renk teması: Siyah üzerine beyaz');
     expect(telefon.dokum.soylenenler.last, 'Renk teması: Siyah üzerine sarı.');
     expect(Renkler.palet, same(siyahUzerineSariPalet));
     expect(
       Theme.of(anaEkran(tester)).scaffoldBackgroundColor,
       siyahUzerineSariPalet.arkaPlan,
     );
+    await bas(tester, telefon, 'Geri');
 
+    await bas(tester, telefon, 'Hatırlatmalar');
     final onceki = telefon.kurmaGecmisi.length;
-    await bas(tester, telefon, '15 dakika');
+    await bas(tester, telefon, 'Erteleme süresi: 10 dakika');
     expect(
       telefon.dokum.soylenenler.last,
       'Erteleme süresi: 15 dakika. Ertele tuşu 15 dakika sonra yeniden '
@@ -77,22 +85,24 @@ void main() {
 
     await bas(tester, telefon, 'Titreşim');
     expect(telefon.dokum.soylenenler.last, 'Titreşim kapatıldı.');
+    await bas(tester, telefon, 'Geri');
 
+    await bas(tester, telefon, 'Ses ve dokunma');
     await bas(tester, telefon, 'Dokunarak dinle');
     expect(
       telefon.dokum.soylenenler.last,
       startsWith('Dokunarak dinle açıldı.'),
     );
-    await bas(tester, telefon, 'Geri dön');
-    // Dokunarak dinle artık açık: "Geri dön" ilk dokunuşta yalnızca adını
+    await bas(tester, telefon, 'Geri');
+    // Dokunarak dinle artık açık: "Geri" ilk dokunuşta yalnızca adını
     // söyler, ikincide çalışır.
     expect(
       telefon.dokum.soylenenler.last,
-      'Geri dön. Ana ekrana döner. Çalıştırmak için iki kez dokunun.',
+      'Geri. Ayarlar ekranına döner. Çalıştırmak için iki kez dokunun.',
     );
     // Seçili tuşa bir kez daha dokunmak onu çalıştırır.
-    await birKezDokun(tester, telefon, 'Geri dön');
-    expect(telefon.dokum.soylenenler.last, 'Ana ekran.');
+    await birKezDokun(tester, telefon, 'Geri');
+    expect(telefon.dokum.soylenenler.last, 'Ayarlar ekranı.');
     await uygulamayiKapat(tester);
 
     telefon.dokum.kullanici('uygulamayı kapatıp yeniden açtı');
@@ -102,18 +112,21 @@ void main() {
     expect(yeni.konusmaHizlari.last, KonusmaHizi.yavas.oran);
     expect(Renkler.palet, same(siyahUzerineSariPalet));
     expect(MediaQuery.textScalerOf(anaEkran(tester)).scale(10), 13);
+    await ikiKezDokun(tester, yeni, 'Menü');
     await ikiKezDokun(tester, yeni, 'Ayarlar');
-    for (final secili in [
-      'Yavaş (seçili)',
-      'Çok büyük (seçili)',
-      'Siyah üzerine sarı (seçili)',
-      '15 dakika (seçili)',
-    ]) {
-      expect(await listedeVar(tester, secili), isTrue, reason: secili);
-    }
+    await ikiKezDokun(tester, yeni, 'Ses ve dokunma');
+    expect(find.text('Konuşma hızı: Yavaş'), findsOneWidget);
+    await ikiKezDokun(tester, yeni, 'Geri');
+    await ikiKezDokun(tester, yeni, 'Görünüm');
+    expect(find.text('Yazı boyutu: Çok büyük'), findsOneWidget);
+    expect(find.text('Renk teması: Siyah üzerine sarı'), findsOneWidget);
+    await ikiKezDokun(tester, yeni, 'Geri');
+    await ikiKezDokun(tester, yeni, 'Hatırlatmalar');
+    expect(find.text('Erteleme süresi: 15 dakika'), findsOneWidget);
     telefon.dokum.olay(
-      'Ayarlar ekranında seçili: Yavaş, Çok büyük, Siyah üzerine sarı, '
-      '15 dakika; konuşma hızı açılışta ${yeni.konusmaHizlari.last}',
+      'Ayarlarda: Konuşma hızı Yavaş, Yazı boyutu Çok büyük, Renk teması '
+      'Siyah üzerine sarı, Erteleme süresi 15 dakika; konuşma hızı açılışta '
+      '${yeni.konusmaHizlari.last}',
     );
     telefon.dokum.kaydet('h3', 'h3. Ayarlar ekranı ve yeniden açılış');
     await uygulamayiKapat(tester);
@@ -190,9 +203,10 @@ void main() {
     await bas(tester, telefon, 'Sesli komut ver', saniye: 4);
     expect(telefon.titresimler.last, titresimDesenleri[TitresimDeseni.uyari]);
 
-    await bas(tester, telefon, 'Ayarlar');
+    await menudenSec(tester, telefon, 'Ayarlar');
+    await bas(tester, telefon, 'Hatırlatmalar');
     await bas(tester, telefon, 'Titreşim');
-    await bas(tester, telefon, 'Geri dön');
+    await anaEkranaDon(tester, telefon);
     final sayi = telefon.titresimler.length;
     await kutuyuTut(
       tester,
@@ -232,13 +246,20 @@ void main() {
     );
     await bas(tester, telefon, 'Hatırlatma kur');
     await sonunaKadar();
+    await bas(tester, telefon, 'Kaydet', saniye: 3);
+    await hatirlatmayiAc(tester, telefon, '09:00');
+    await sonunaKadar();
     await bas(tester, telefon, 'Not ekle');
     await sonunaKadar();
-    await bas(tester, telefon, 'Vazgeç');
-    await bas(tester, telefon, 'Vazgeç');
-    await bas(tester, telefon, 'Ayarlar');
+    await anaEkranaDon(tester, telefon);
+    await menudenSec(tester, telefon, 'Ayarlar');
     await sonunaKadar();
-    await bas(tester, telefon, 'İlk kullanım rehberini tekrar göster');
+    for (final grup in ['Ses ve dokunma', 'Görünüm', 'Hatırlatmalar']) {
+      await bas(tester, telefon, grup);
+      await sonunaKadar();
+      await bas(tester, telefon, 'Geri');
+    }
+    await bas(tester, telefon, 'İlk kullanım rehberi');
     for (var i = 0; i < 4; i++) {
       await bas(tester, telefon, 'İleri');
     }
@@ -247,7 +268,8 @@ void main() {
     expect(tester.takeException(), isNull);
     telefon.dokum.olay(
       'yazı boyutu Çok büyük, telefonun yazısı 1,5 kat: ana ekran, saat '
-      'seçme, not, Ayarlar ve rehber ekranlarında taşma yok',
+      'seçme, Menü, Hatırlatmalarım, hatırlatma, not, Ayarlar (üç grup) ve '
+      'rehber ekranlarında taşma yok',
     );
     telefon.dokum.kaydet('h6', 'h6. Çok büyük yazı');
     await uygulamayiKapat(tester);
