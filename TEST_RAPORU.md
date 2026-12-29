@@ -2,11 +2,14 @@
 
 Bu rapor, "İlaç Asistanı" uygulamasının otomatik testlerle nasıl denendiğini
 ve uygulamanın her durumda **tam olarak ne söylediğini** anlatır.
-Uygulamanın kodu (`lib/` klasörü) **hiç değiştirilmedi**. Yalnızca yeni testler
-(`test/senaryolar/`) ve bu rapor eklendi.
+İlk turda uygulamanın kodu (`lib/` klasörü) **hiç değiştirilmeden** test
+edildi ve bulgular yazıldı. Ardından, isteğiniz üzerine bulunan hatalar
+düzeltildi (bölüm 5) ve bütün testler yeniden çalıştırıldı. Bu rapordaki
+sayılar ve dökümler **düzeltmelerden sonraki** hâli gösterir.
 
 - Test tarihi: 29 Aralık 2026
-- Denenen kod: `claude/lucid-shannon-ep8cbt` dalı (PR #7'deki son hâli, `8611617`)
+- Denenen kod: `claude/lucid-shannon-ep8cbt` dalı. İlk tur `8611617`,
+  düzeltmelerden sonra `9426ea2`.
 - Flutter 3.50.4 (Dart 3.14.4), Linux bilgisayar. Testler Türkiye saatiyle
   (`TZ=Europe/Istanbul`) çalıştırıldı. Senaryolar UTC saatiyle de denendi ve
   yine geçti.
@@ -17,17 +20,18 @@ Uygulamanın kodu (`lib/` klasörü) **hiç değiştirilmedi**. Yalnızca yeni t
 
 | | Sonuç |
 | --- | --- |
-| Toplam test | **231** (eski 190 + yeni 41 senaryo testi) |
-| Geçen | **231** |
+| Toplam test | **239** (eski 190 + 42 senaryo testi + düzeltmeler için 7 yeni test) |
+| Geçen | **239** |
 | Başarısız | **0** |
-| Kod kapsamı | **%88,2** (1.689 satırın 1.490'ı). Yeni senaryolardan önce %79,0'du. |
+| Kod kapsamı | **%88,6** (1.738 satırın 1.539'u). Yeni testlerden önce %79,0'du. |
 | `flutter analyze` | **Hata ve uyarı yok.** 5 bilgi notu var; hepsi aynı not: "`package:flutter/material.dart` eski, yerine `material_ui` kullanın". Bu not bilgisayardaki Flutter'ın projeden yeni olmasından geliyor, uygulamayı etkilemiyor. |
 | `flutter pub get` | Sorunsuz. |
 
 **Kısaca:** Uygulamanın var olan bütün özellikleri testlerde beklendiği gibi
-çalıştı. Kodda **çökme ya da yanlış bilgi** bulunmadı. Bir kullanım eksiği
-(aynı saatte iki ilaç varken sesle silinemiyor) ve birkaç küçük tutarsızlık
-bulundu (bölüm 5). İstenen bazı özellikler uygulamada **yok** (bölüm 6).
+çalıştı. Kodda **çökme ya da yanlış bilgi** bulunmadı. İlk turda bir kullanım
+eksiği (aynı saatte iki ilaç varken sesle silinemiyordu) ve üç küçük
+tutarsızlık bulundu; **dördü de düzeltildi** (bölüm 5). İstenen bazı
+özellikler uygulamada **yok** (bölüm 6).
 
 ---
 
@@ -65,6 +69,7 @@ Her senaryo bittiğinde iki şey otomatik denetleniyor:
 | Dosya | Ne test ediliyor | Test | Sonuç |
 | --- | --- | ---: | --- |
 | `test/ajanda_test.dart` | Ajanda: ekleme, silme, sıralama, okuma metni | 18 | Geçti |
+| **Yeni:** `test/bulgu_duzeltmeleri_test.dart` | Ada göre silme seçimi, büyük harf, bildirim saat dilimi | 7 | Geçti |
 | `test/alim_ve_skt_test.dart` | "Aldım" kayıtları, son kullanma uyarıları | 28 | Geçti |
 | `test/ayarlar_test.dart` | Ayarların saklanması | 3 | Geçti |
 | `test/bip_test.dart` | Bip aralığı hesaplama | 12 | Geçti |
@@ -76,8 +81,8 @@ Her senaryo bittiğinde iki şey otomatik denetleniyor:
 | `test/saat_ayristir_test.dart` | Söylenen saati anlama | 26 | Geçti |
 | `test/saat_secici_test.dart` | Saat seçme ekranı | 5 | Geçti |
 | `test/tema_test.dart` | Renk kontrastları | 13 | Geçti |
-| **Yeni:** `test/senaryolar/a_…` – `l_…` | Uçtan uca senaryolar (bölüm 4) | 41 | Geçti |
-| **Toplam** | | **231** | **Hepsi geçti** |
+| **Yeni:** `test/senaryolar/a_…` – `l_…` | Uçtan uca senaryolar (bölüm 4) | 42 | Geçti |
+| **Toplam** | | **239** | **Hepsi geçti** |
 
 ### 3.2 Dosya dosya kod kapsamı
 
@@ -86,26 +91,26 @@ Her senaryo bittiğinde iki şey otomatik denetleniyor:
 
 | Dosya | Çalışan satır | Kapsam |
 | --- | ---: | ---: |
-| `lib/ajanda.dart` | 172 / 173 | %99,4 |
+| `lib/ajanda.dart` | 190 / 191 | %99,5 |
 | `lib/ayarlar.dart` | 8 / 8 | %100 |
 | `lib/bip.dart` | 33 / 33 | %100 |
 | `lib/cihaz.dart` | 0 / 5 | %0 |
 | `lib/dugmeler.dart` | 59 / 60 | %98,3 |
 | `lib/duyurucu.dart` | 38 / 38 | %100 |
-| `lib/hatirlatma_servisi.dart` | 109 / 123 | %88,6 |
+| `lib/hatirlatma_servisi.dart` | 121 / 135 | %89,6 |
 | `lib/ilac_veritabani.dart` | 63 / 66 | %95,5 |
 | `lib/karekod.dart` | 97 / 99 | %98,0 |
 | `lib/komutlar.dart` | 45 / 45 | %100 |
-| `lib/main.dart` | 464 / 593 | %78,2 |
+| `lib/main.dart` | 476 / 605 | %78,7 |
 | `lib/saat_ayristir.dart` | 98 / 102 | %96,1 |
 | `lib/saat_secici.dart` | 95 / 95 | %100 |
 | `lib/ses.dart` | 62 / 84 | %73,8 |
 | `lib/tema.dart` | 16 / 16 | %100 |
-| `lib/turkce.dart` | 33 / 33 | %100 |
+| `lib/turkce.dart` | 40 / 40 | %100 |
 | `lib/yazi_eslestirme.dart` | 73 / 75 | %97,3 |
 | `lib/yazi_okuyucu.dart` | 1 / 17 | %5,9 |
 | `lib/zamanlama.dart` | 24 / 24 | %100 |
-| **Toplam** | **1.490 / 1.689** | **%88,2** |
+| **Toplam** | **1.539 / 1.738** | **%88,6** |
 
 Kapsamı düşük kalan yerler ve nedenleri:
 - `yazi_okuyucu.dart` (%5,9): Kutunun fotoğrafını çekip yazısını okuyan kısım.
@@ -116,7 +121,7 @@ Kapsamı düşük kalan yerler ve nedenleri:
   açma). Yalnızca telefonda çalışıyor.
 - `ses.dart` (%73,8): Konuşma tanımanın hata verip yeniden denediği kısımlar
   (ör. "tanıyıcı meşgul" hatası). Bunlar ancak gerçek telefonda oluşuyor.
-- `main.dart` (%78,2): Kalan satırların çoğu izin reddedilince söylenen
+- `main.dart` (%78,7): Kalan satırların çoğu izin reddedilince söylenen
   cümleler, fener, ve gerçek zamana bağlı "10 saniye / 15 saniye" kendiliğinden
   konuşma kısımları (bölüm 7).
 
@@ -140,12 +145,12 @@ Kapsamı düşük kalan yerler ve nedenleri:
 | c. Anlaşılmayan cümle | c4, c5 | Geçti |
 | c. Onayda saati değiştirme ("hayır, akşam dokuzda") | c6 | Geçti |
 | d. Bildirim kurulan saatte, 10 ve 20 dakika sonra | d1 | Geçti |
-| d. "Aldım" sonrası bugünün tekrarlarının iptali | d2, d4 | Geçti |
+| d. "Aldım" sonrası bugünün tekrarlarının iptali | d2, d4 | Geçti (d4'teki cümle farkı düzeltildi) |
 | d. "Ertele" ile ertelenmesi | d3 | Geçti (süre sabit 10 dakika) |
 | d. Erteleme süresini **seçme** | — | **Uygulamada yok** (süre hep 10 dakika) |
 | e. Ajanda: listeleme ve sesli okuma | e1, e2, `ajanda_test` | Geçti |
 | e. Ajanda: silme (tuşla ve sesle) | e3, e4 | Geçti |
-| e. Aynı saatte iki hatırlatma varken sorulan soru | e4 (09:00 ve 21:00), e5 (ikisi de 09:00) | Geçti; e5'te **kullanım eksiği** bulundu (bölüm 5.1) |
+| e. Aynı saatte iki hatırlatma varken sorulan soru | e4 (09:00 ve 21:00), e5 ve e6 (ikisi de 09:00), `bulgu_duzeltmeleri_test` | Geçti (ilk turda bulunan eksik düzeltildi, bölüm 5.1) |
 | f. Doğru ilaç kontrolü: doğru ve yanlış kutu | f1, f2, `alim_ve_skt_test` | Geçti |
 | g. "Bugün ilacımı aldım mı?" | g1, g2, `alim_ve_skt_test` | Geçti |
 | h. Bip ve "iki kez dokununca dinle" ayarları, yeniden açılınca korunması | h1, h2, `ayarlar_test` | Geçti |
@@ -168,49 +173,63 @@ Kapsamı düşük kalan yerler ve nedenleri:
 
 ## 5. Başarısız testler ve bulunan hatalar
 
-**Başarısız test yok.** Testlerde şu bulgular çıktı. Kod değiştirilmedi;
-düzeltilip düzeltilmeyeceği size bırakıldı.
+**Başarısız test yok.** İlk turda (kod değiştirilmeden) aşağıdaki bulgular
+çıktı. İsteğiniz üzerine hepsi düzeltildi; düzeltmeler `9426ea2` commit'inde
+(PR #7'nin dalı) ve her biri testlerle doğrulandı.
 
-### 5.1 Aynı saatte iki ilaç varken sesle silinemiyor (kullanım eksiği)
+| # | Bulgu | Dosya | Durum |
+| --- | --- | --- | --- |
+| 5.1 | Aynı saatte iki ilaç varken sesle silinemiyordu | `lib/main.dart`, `lib/ajanda.dart` | Düzeltildi |
+| 5.2 | Bildirimdeki "Aldım" ile ekrandaki "Aldım" farklı cümle söylüyordu | `lib/main.dart` | Düzeltildi |
+| 5.3 | Ajanda metninde cümleler küçük harfle başlıyordu | `lib/ajanda.dart`, `lib/main.dart`, `lib/turkce.dart` | Düzeltildi |
+| 5.4 | Bildirimler sabit Türkiye saatiyle kuruluyordu | `lib/hatirlatma_servisi.dart` | Düzeltildi |
+| 5.5 | Belgelerde eski bilgi | `OZELLIKLER.md`, `README.md` | Düzeltildi |
+
+### 5.1 Aynı saatte iki ilaç varken sesle silme
 - **Senaryo:** e5. Saat 09:00'da hem Coraspin hem Majezik hatırlatması var.
   Kullanıcı "dokuzdaki hatırlatmayı sil" diyor.
-- **Beklenen:** Uygulamanın "Hangisini silmek istiyorsunuz: Coraspin mi,
-  Majezik mi?" gibi ilacın adıyla sorması.
-- **Olan:** Uygulama "Sabah ya da akşam diyerek saati tekrar söyler misiniz?"
-  diye soruyor. "Sabah dokuz" denince iki hatırlatma yine aynı saatte olduğu
-  için aynı soruyu tekrarlıyor. Sonunda "Silinecek hatırlatmayı bulamadım,
-  hiçbir şey silmedim." diyor.
-- **Yanlış bir şey silinmiyor.** Ekrandaki "Sil" düğmeleriyle silmek çalışıyor.
-- **Olası yer:** `lib/main.dart`, `_silAkisi` fonksiyonu (saate göre bulunan
-  birden fazla hatırlatma arasında seçim yaptırmıyor).
+- **Önce:** Uygulama "Sabah ya da akşam diyerek saati tekrar söyler misiniz?"
+  diye soruyordu. İki hatırlatma aynı saatte olduğu için soru işe yaramıyor,
+  sonunda "Silinecek hatırlatmayı bulamadım, hiçbir şey silmedim." diyordu.
+- **Şimdi:** *"Saat 09:00 için 2 hatırlatma var: Coraspin 100 miligram ve
+  Majezik 100 miligram. Hangisini silmek istiyorsunuz? İlacın adını
+  söyleyin."* "Majezik olanı" denince onay sorup yalnızca Majezik'i siliyor
+  (e5). İlacın adı anlaşılmazsa yine hiçbir şey silinmiyor (e6).
+  Ad eşleştirme Türkçe harf ve büyük/küçük harf farklarını yok sayıyor
+  ("CORASPIN", "coraspini" aynı ilaç).
 
-### 5.2 "Aldım" sonrası iki farklı cümle (küçük tutarsızlık)
-- Ekrandaki "Aldım" düğmesi (d2): *"Kaydedildi. Coraspin 100 miligram için
-  bugünkü tekrar hatırlatmalarını iptal ettim."*
-- Bildirimdeki "Aldım" düğmesi, uygulama açıkken (d4): *"Kaydedildi.
-  İlacınızı aldığınızı not ettim."* İki düğme aynı işi yapıyor, ama ikincisinde
-  ilacın adı söylenmiyor.
-- **Olası yer:** `lib/main.dart`, `_bildirimYaniti` fonksiyonu.
+### 5.2 "Aldım" sonrası aynı cümle
+- **Önce:** Ekrandaki "Aldım": *"Kaydedildi. Coraspin 100 miligram için
+  bugünkü tekrar hatırlatmalarını iptal ettim."*; bildirimdeki "Aldım"
+  (uygulama açıkken): *"Kaydedildi. İlacınızı aldığınızı not ettim."*
+- **Şimdi:** İkisi de ilacın adıyla aynı cümleyi söylüyor (d2, d4).
+  Hatırlatma dışında sesle "aldım" denince söylenen *"Kaydedildi. İlacınızı
+  aldığınızı not ettim."* cümlesi değişmedi (g2), çünkü orada belirli bir
+  ilaç yok.
 
-### 5.3 Ajanda metninde cümle başları küçük harf (çok küçük)
-- Örnek (e1): *"2 hatırlatmanız var. sabah 09:00'da Coraspin… akşam 21:00'de
-  Majezik…"*. Sesle okunurken fark edilmiyor; yazı olarak ekranda görünürken
-  noktadan sonra küçük harf var. Aynı durum "Bugün ilacımı aldım mı?"
-  cevabında da var ("öğlen 12:37 …").
-- **Olası yer:** `lib/ajanda.dart`, `okunacakMetin` ve `bugunkuAlimOzeti`.
+### 5.3 Cümle başları büyük harf
+- **Önce:** *"2 hatırlatmanız var. sabah 09:00'da … akşam 21:00'de …"*
+- **Şimdi:** *"2 hatırlatmanız var. Sabah 09:00'da … Akşam 21:00'de …"*.
+  Aynı düzeltme "Bugün ilacımı aldım mı?" cevabında ve "… hatırlatması
+  silinsin mi?" sorusunda da yapıldı. Türkçe "i" harfi doğru büyütülüyor
+  ("ilaç" → "İlaç").
 
-### 5.4 Saat dilimi sabit (bilgi)
-- Bildirimler her zaman **Türkiye saatine** göre kuruluyor
-  (`lib/hatirlatma_servisi.dart`, `saatDilimiHazirla`). Uygulamanın içindeki
-  "şu anki hatırlatma", "doğru ilaç" ve "bugün aldım mı" kontrolleri ise
-  **telefonun saatine** bakıyor. Telefon Türkiye saatindeyse sorun yok.
-  Telefon başka bir saat dilimine ayarlıysa (ör. yurt dışında) bildirim saati
-  ile uygulamanın içindeki kontroller birbirini tutmayabilir.
+### 5.4 Bildirim saat dilimi
+- **Önce:** Bildirimler her zaman Türkiye saatine göre kuruluyordu; uygulamanın
+  içindeki kontroller ise telefonun saatine bakıyordu. Telefon başka bir saat
+  dilimindeyse ikisi birbirini tutmayabilirdi.
+- **Şimdi:** Bildirimler de telefonun saatine göre kuruluyor. Telefon Türkiye
+  saatindeyse eskisi gibi `Europe/Istanbul` kullanılıyor; değilse telefonun
+  saat farkına uyan dilim seçiliyor. Testler hem Türkiye saatiyle hem New
+  York saatiyle çalıştırıldı, ikisinde de geçti.
+- **Bilinmesi gereken:** Türkiye dışındaki bir yerde yaz/kış saati
+  değişince bildirim saatleri, uygulama bir sonraki açıldığında düzelir
+  (uygulama her açılışta bildirimleri yeniden kurar).
 
-### 5.5 Belgede eski kalmış bilgi
-- `OZELLIKLER.md`'de "Sesli komut ver"e uygulama konuşurken basınca "susar;
-  ikinci basışta dinler" yazıyor. Kod artık tek basışta susup dinliyor. Belgede
-  test sayısı da 189 yazıyor (şu an 190 eski + 41 yeni).
+### 5.5 Belgeler
+- `OZELLIKLER.md` ve `README.md`'deki "ikinci basışta dinler" ifadesi "susar
+  ve hemen dinlemeye başlar" olarak, eski test sayısı ve saat dilimi bilgisi
+  de güncellendi. Aynı saatteki iki ilacın adla silinmesi belgeye eklendi.
 
 ---
 
@@ -470,12 +489,12 @@ Uygulama: "Hatırlatma kuruldu. Her gün 20:00'de size haber vereceğim."
 ```text
   (hatırlatma saati geldi, bildirime dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 15:37. Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için Ertele düğmesine basın."
+Uygulama: "Saat 16:08. Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için Ertele düğmesine basın."
 Kullanıcı: "Aldım" düğmesine bastı
 Uygulama: "Kaydedildi. Coraspin 100 miligram için bugünkü tekrar hatırlatmalarını iptal ettim."
-  (bildirim kurulu: 2026-12-30T15:37:00 "İlaç zamanı")
-  (bildirim kurulu: 2026-12-30T15:47:00 "İlacınızı aldınız mı?")
-  (bildirim kurulu: 2026-12-30T15:57:00 "İlacınızı aldınız mı?")
+  (bildirim kurulu: 2026-12-30T16:08:00 "İlaç zamanı")
+  (bildirim kurulu: 2026-12-30T16:18:00 "İlacınızı aldınız mı?")
+  (bildirim kurulu: 2026-12-30T16:28:00 "İlacınızı aldınız mı?")
 ```
 
 #### d3. "Ertele"
@@ -483,13 +502,13 @@ Uygulama: "Kaydedildi. Coraspin 100 miligram için bugünkü tekrar hatırlatmal
 ```text
   (hatırlatma saati geldi, bildirime dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 15:37. Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için Ertele düğmesine basın."
+Uygulama: "Saat 16:08. Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için Ertele düğmesine basın."
 Kullanıcı: "Ertele" düğmesine bastı
 Uygulama: "Tamam, 10 dakika sonra tekrar hatırlatacağım."
-  (bildirim kurulu: 2026-12-30T15:37:00 "İlaç zamanı")
-  (bildirim kurulu: 2026-12-30T15:47:00 "İlacınızı aldınız mı?")
-  (bildirim kurulu: 2026-12-30T15:57:00 "İlacınızı aldınız mı?")
-  (bildirim kurulu: 2026-12-29T15:47:44 "Ertelenen ilaç hatırlatması")
+  (bildirim kurulu: 2026-12-30T16:08:00 "İlaç zamanı")
+  (bildirim kurulu: 2026-12-30T16:18:00 "İlacınızı aldınız mı?")
+  (bildirim kurulu: 2026-12-30T16:28:00 "İlacınızı aldınız mı?")
+  (bildirim kurulu: 2026-12-29T16:18:55 "Ertelenen ilaç hatırlatması")
 ```
 
 #### d4. Bildirimdeki "Aldım" düğmesi
@@ -498,9 +517,9 @@ Uygulama: "Tamam, 10 dakika sonra tekrar hatırlatacağım."
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: bildirime dokundu
-Uygulama: "Saat 15:37. Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için Ertele düğmesine basın."
+Uygulama: "Saat 16:08. Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için Ertele düğmesine basın."
 Kullanıcı: bildirimdeki "Aldım" düğmesine bastı
-Uygulama: "Kaydedildi. İlacınızı aldığınızı not ettim."
+Uygulama: "Kaydedildi. Coraspin 100 miligram için bugünkü tekrar hatırlatmalarını iptal ettim."
 ```
 
 #### e1. Ajandayı listeleme ve okuma
@@ -509,7 +528,7 @@ Uygulama: "Kaydedildi. İlacınızı aldığınızı not ettim."
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: "Hatırlatmalarım" düğmesine bastı
-Uygulama: "2 hatırlatmanız var. sabah 09:00'da Coraspin 100 miligram. akşam 21:00'de Majezik 100 miligram."
+Uygulama: "2 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram. Akşam 21:00'de Majezik 100 miligram."
 ```
 
 #### e2. "Ajandamı oku" sesli komutu
@@ -520,7 +539,7 @@ Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: "Sesli komut ver" düğmesine bastı
   (mikrofon açıldı)
 Kullanıcı: "ajandamı oku" dedi
-Uygulama: "2 hatırlatmanız var. sabah 09:00'da Coraspin 100 miligram. akşam 21:00'de Majezik 100 miligram."
+Uygulama: "2 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram. Akşam 21:00'de Majezik 100 miligram."
 ```
 
 #### e3. "Sil" düğmesiyle silme
@@ -529,7 +548,7 @@ Uygulama: "2 hatırlatmanız var. sabah 09:00'da Coraspin 100 miligram. akşam 2
 Kullanıcı: uygulamayı açtı
 Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: "Sil" düğmesine bastı
-Uygulama: "sabah 09:00 Coraspin 100 miligram hatırlatması silinsin mi?"
+Uygulama: "Sabah 09:00 Coraspin 100 miligram hatırlatması silinsin mi?"
 Kullanıcı: "Evet" düğmesine bastı
 Uygulama: "Hatırlatma silindi."
 ```
@@ -545,7 +564,7 @@ Kullanıcı: "dokuzdaki hatırlatmayı sil" dedi
 Uygulama: "Bu saatte birden fazla hatırlatma var. Sabah ya da akşam diyerek saati tekrar söyler misiniz?"
   (mikrofon açıldı)
 Kullanıcı: "akşam dokuz" dedi
-Uygulama: "akşam 21:00 Majezik 100 miligram hatırlatması silinsin mi?"
+Uygulama: "Akşam 21:00 Majezik 100 miligram hatırlatması silinsin mi?"
   (mikrofon açıldı)
 Kullanıcı: "evet" dedi
 Uygulama: "Hatırlatma silindi."
@@ -559,12 +578,29 @@ Uygulama: "İlaç Asistanı hazır."
 Kullanıcı: "Sesli komut ver" düğmesine bastı
   (mikrofon açıldı)
 Kullanıcı: "dokuzdaki hatırlatmayı sil" dedi
-Uygulama: "Bu saatte birden fazla hatırlatma var. Sabah ya da akşam diyerek saati tekrar söyler misiniz?"
-  (mikrofon açıldı)
-Kullanıcı: "sabah dokuz" dedi
-Uygulama: "Bu saatte birden fazla hatırlatma var. Sabah ya da akşam diyerek saati tekrar söyler misiniz?"
+Uygulama: "Saat 09:00 için 2 hatırlatma var: Coraspin 100 miligram ve Majezik 100 miligram. Hangisini silmek istiyorsunuz? İlacın adını söyleyin."
   (mikrofon açıldı)
 Kullanıcı: "majezik olanı" dedi
+Uygulama: "Sabah 09:00 Majezik 100 miligram hatırlatması silinsin mi?"
+  (mikrofon açıldı)
+Kullanıcı: "evet" dedi
+Uygulama: "Hatırlatma silindi."
+```
+
+#### e6. Aynı saatte iki ilaç varken adı anlaşılmazsa
+
+```text
+Kullanıcı: uygulamayı açtı
+Uygulama: "İlaç Asistanı hazır."
+Kullanıcı: "Sesli komut ver" düğmesine bastı
+  (mikrofon açıldı)
+Kullanıcı: "dokuzdaki hatırlatmayı sil" dedi
+Uygulama: "Saat 09:00 için 2 hatırlatma var: Coraspin 100 miligram ve Majezik 100 miligram. Hangisini silmek istiyorsunuz? İlacın adını söyleyin."
+  (mikrofon açıldı)
+Kullanıcı: "bilmiyorum" dedi
+Uygulama: "Saat 09:00 için 2 hatırlatma var: Coraspin 100 miligram ve Majezik 100 miligram. Hangisini silmek istiyorsunuz? İlacın adını söyleyin."
+  (mikrofon açıldı)
+Kullanıcı: "şey" dedi
 Uygulama: "Silinecek hatırlatmayı bulamadım, hiçbir şey silmedim."
 ```
 
@@ -573,7 +609,7 @@ Uygulama: "Silinecek hatırlatmayı bulamadım, hiçbir şey silmedim."
 ```text
   (Coraspin hatırlatmasının saati geldi, bildirime dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 15:37. Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için Ertele düğmesine basın."
+Uygulama: "Saat 16:08. Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için Ertele düğmesine basın."
 Kullanıcı: yanlışlıkla Majezik kutusunu kameraya tuttu
 Uygulama: "Majezik 100 miligram. Son kullanma tarihi Mart 2027. Dikkat, bu hatırlatılan ilaç değil. Şu an hatırlatılan: Coraspin 100 miligram."
 Kullanıcı: Coraspin kutusunu kameraya tuttu
@@ -595,13 +631,13 @@ Uygulama: "Parol 500 miligram. Barkod okundu. Dikkat, bu hatırlatılan ilaç de
 ```text
   (hatırlatma saati geldi, bildirime dokunuldu)
 Kullanıcı: uygulamayı açtı
-Uygulama: "Saat 15:37. Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için Ertele düğmesine basın."
+Uygulama: "Saat 16:08. Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için Ertele düğmesine basın."
 Kullanıcı: "Bugün ilacımı aldım mı?" düğmesine bastı
-Uygulama: "Bugünkü kayıtlarınız. öğleden sonra 15:37 Coraspin 100 miligram: aldım kaydı yok."
+Uygulama: "Bugünkü kayıtlarınız. Öğleden sonra 16:08 Coraspin 100 miligram: aldım kaydı yok."
 Kullanıcı: "Aldım" düğmesine bastı
 Uygulama: "Kaydedildi. Coraspin 100 miligram için bugünkü tekrar hatırlatmalarını iptal ettim."
 Kullanıcı: "Bugün ilacımı aldım mı?" düğmesine bastı
-Uygulama: "Bugünkü kayıtlarınız. öğleden sonra 15:37 Coraspin 100 miligram: aldınız, saat 15:37'de."
+Uygulama: "Bugünkü kayıtlarınız. Öğleden sonra 16:08 Coraspin 100 miligram: aldınız, saat 16:08'de."
 ```
 
 #### g2. Sesle "aldım" ve "bugün aldım mı"
@@ -616,7 +652,7 @@ Uygulama: "Kaydedildi. İlacınızı aldığınızı not ettim."
 Kullanıcı: "Sesli komut ver" düğmesine bastı
   (mikrofon açıldı)
 Kullanıcı: "bugün ilacımı aldım mı" dedi
-Uygulama: "Bugünkü kayıtlarınız. gece 23:55 Coraspin 100 miligram: saati henüz gelmedi. Ayrıca bugün hatırlatma dışında 1 aldım kaydı var: saat 15:37'de."
+Uygulama: "Bugünkü kayıtlarınız. Gece 23:55 Coraspin 100 miligram: saati henüz gelmedi. Ayrıca bugün hatırlatma dışında 1 aldım kaydı var: saat 16:08'de."
 ```
 
 #### h1. Ayarlar yeniden açılışta korunur

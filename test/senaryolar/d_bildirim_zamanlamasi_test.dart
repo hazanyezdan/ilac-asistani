@@ -143,7 +143,8 @@ void main() {
     await bekle(tester, saniye: 3);
     expect(
       telefon.dokum.soylenenler.last,
-      'Kaydedildi. İlacınızı aldığınızı not ettim.',
+      'Kaydedildi. Coraspin 100 miligram için bugünkü tekrar '
+      'hatırlatmalarını iptal ettim.',
     );
     expect(find.text('Ertele'), findsNothing);
     telefon.dokum.kaydet('d4', 'd4. Bildirimdeki "Aldım" düğmesi');

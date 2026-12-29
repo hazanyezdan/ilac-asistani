@@ -32,8 +32,8 @@ void main() {
     await bas(tester, telefon, 'Hatırlatmalarım');
     expect(
       telefon.dokum.soylenenler.last,
-      "2 hatırlatmanız var. sabah 09:00'da Coraspin 100 miligram. "
-      "akşam 21:00'de Majezik 100 miligram.",
+      "2 hatırlatmanız var. Sabah 09:00'da Coraspin 100 miligram. "
+      "Akşam 21:00'de Majezik 100 miligram.",
     );
     expect(await listedeVar(tester, 'Hatırlatmalarım (2)'), isTrue);
     expect(await listedeVar(tester, '09:00  Coraspin 100 miligram'), isTrue);
@@ -97,18 +97,53 @@ void main() {
     await uygulamayiAc(tester, telefon);
     telefon.soylenecekler.addAll([
       'dokuzdaki hatırlatmayı sil',
-      'sabah dokuz',
       'majezik olanı',
+      'evet',
     ]);
     await bas(tester, telefon, 'Sesli komut ver', saniye: 40);
-    // Uygulama hangisinin silineceğini ilacın adıyla soramıyor; iki
-    // denemeden sonra hiçbir şey silmeden vazgeçiyor (raporda bulgu).
+    // Aynı saatte iki ilaç olduğu için uygulama hangisinin silineceğini
+    // ilacın adıyla soruyor.
+    final s = telefon.dokum.soylenenler;
+    expect(
+      s,
+      contains(
+        'Saat 09:00 için 2 hatırlatma var: Coraspin 100 miligram ve '
+        'Majezik 100 miligram. Hangisini silmek istiyorsunuz? İlacın adını '
+        'söyleyin.',
+      ),
+    );
+    expect(
+      s,
+      contains('Sabah 09:00 Majezik 100 miligram hatırlatması silinsin mi?'),
+    );
+    expect(s.last, 'Hatırlatma silindi.');
+    expect(await listedeVar(tester, 'Hatırlatmalarım (1)'), isTrue);
+    expect(await listedeVar(tester, 'Coraspin'), isTrue);
+    telefon.dokum.kaydet('e5', 'e5. Aynı saatte iki ilaç varken sesle silme');
+    await uygulamayiKapat(tester);
+  }, variant: android);
+
+  testWidgets('e6: aynı saatte iki ilaç varken adı anlaşılmazsa', (
+    tester,
+  ) async {
+    await ikiHatirlatma(tester, ayniSaat: true);
+    await uygulamayiAc(tester, telefon);
+    telefon.soylenecekler.addAll([
+      'dokuzdaki hatırlatmayı sil',
+      'bilmiyorum',
+      'şey',
+    ]);
+    await bas(tester, telefon, 'Sesli komut ver', saniye: 40);
+    // Yanlış bir şey silinmez.
     expect(
       telefon.dokum.soylenenler.last,
       'Silinecek hatırlatmayı bulamadım, hiçbir şey silmedim.',
     );
     expect(await listedeVar(tester, 'Hatırlatmalarım (2)'), isTrue);
-    telefon.dokum.kaydet('e5', 'e5. Aynı saatte iki ilaç varken sesle silme');
+    telefon.dokum.kaydet(
+      'e6',
+      'e6. Aynı saatte iki ilaç varken adı anlaşılmazsa',
+    );
     await uygulamayiKapat(tester);
   }, variant: android);
 }
