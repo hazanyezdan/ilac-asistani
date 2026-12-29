@@ -162,6 +162,14 @@ void main() {
         durum.karekodOkundu(coraspinKarekodu);
         await bekle(tester);
         await bas(tester, 'Hatırlatma kur');
+        expect(find.text('Hatırlatma kur'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.drag(find.byType(ListView), const Offset(0, -3000));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await tester.drag(find.byType(ListView), const Offset(0, 3000));
+        await tester.pump();
+        await bas(tester, 'Saat: Sabah 09:00');
         expect(find.text('Hatırlatma saati'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.drag(find.byType(ListView), const Offset(0, -3000));
@@ -436,6 +444,7 @@ void main() {
           .karekodOkundu(coraspinKarekodu);
       await bekle(tester);
       await bas(tester, 'Hatırlatma kur');
+      await bas(tester, 'Saat: Sabah 09:00');
       expect(find.text('09:00'), findsOneWidget);
 
       // Hazır saat sırayla öğle ve akşam saatini seçer.
@@ -453,6 +462,8 @@ void main() {
       await bas(tester, 'Daha erken');
       expect(find.text('20:00'), findsOneWidget);
 
+      await bas(tester, 'Tamam');
+      expect(find.text('Hatırlatma saati'), findsNothing);
       await bas(tester, 'Kaydet');
       await bekle(tester, adim: 30);
       expect(find.text('Hatırlatma saati'), findsNothing);

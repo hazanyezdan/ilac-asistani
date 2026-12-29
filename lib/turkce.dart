@@ -80,6 +80,13 @@ String iyelikliSayi(int sayi) {
   return "$sayi'${unluyleBiter ? 's' : ''}$unlu";
 }
 
+/// Listeyi Türkçe sayar: "A", "A ve B", "A, B ve C".
+String listeYaz(List<String> ogeler) {
+  if (ogeler.length < 2) return ogeler.join();
+  return '${ogeler.sublist(0, ogeler.length - 1).join(', ')} ve '
+      '${ogeler.last}';
+}
+
 /// "09:00" biçiminde saat yazar.
 String saatMetni(int saat, int dakika) =>
     '${saat.toString().padLeft(2, '0')}:${dakika.toString().padLeft(2, '0')}';

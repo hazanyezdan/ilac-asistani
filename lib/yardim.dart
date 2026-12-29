@@ -10,6 +10,7 @@ enum YardimEkrani {
   gorunumAyarlari,
   hatirlatmaAyarlari,
   hatirlatmaKur,
+  hatirlatmaSaati,
   hatirlatmalarim,
   hatirlatmaAyrinti,
   not,
@@ -60,11 +61,17 @@ const Map<YardimEkrani, String> yardimMetinleri = {
       'Aldım denmezse bir kez daha hatırlatırım. Titreşimi de buradan açıp '
       'kapatabilirsiniz.',
   YardimEkrani.hatirlatmaKur:
+      'Hatırlatma kur ekranı. Ortada hatırlatma kurulacak ilaçlar ve saat '
+      'yazılıdır. Saat tuşu saati değiştirir. Başka ilaç ekle tuşu kameraya '
+      'döner; okuttuğunuz kutu listeye eklenir ve hepsine aynı saatte '
+      'hatırlatma kurulur. Son ekleneni çıkar tuşu son eklenen ilacı '
+      'listeden çıkarır. En alttaki Kaydet hatırlatmaları kurar. Kurmadan '
+      'çıkmak için sol üstteki Geri tuşuna basın.',
+  YardimEkrani.hatirlatmaSaati:
       'Hatırlatma saati ekranı. Ortada seçili saat yazılıdır. Hazır saat '
       'tuşu sırayla sabah, öğle ve akşam saatlerini seçer. Daha erken ve '
-      'Daha geç tuşları saati 15 dakika değiştirir. En alttaki Kaydet '
-      'hatırlatmayı kurar. Kurmadan çıkmak için sol üstteki Geri tuşuna '
-      'basın.',
+      'Daha geç tuşları saati 15 dakika değiştirir. En alttaki Tamam saati '
+      'seçer. Saati değiştirmeden dönmek için sol üstteki Geri tuşuna basın.',
   YardimEkrani.hatirlatmalarim:
       'Hatırlatmalarım ekranı. Önce kaç hatırlatmanız olduğunu söylerim. '
       'En alttaki Hepsini oku tuşu hepsini tek tek okur. Bir hatırlatmanın '

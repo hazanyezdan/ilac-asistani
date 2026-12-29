@@ -147,6 +147,8 @@ fazla 8 saniye dinlenir; 3 saniye sessizlik olunca dinleme biter.
 | --- | --- |
 | “tekrar söyle”, “bir daha söyle” | Son söylenen bilgiyi tekrarlar |
 | “feneri aç” / “feneri kapat”, “ışığı yak” | Telefonun ışığını açar / kapatır |
+| “başka ilaç ekle” | Aynı saatte hatırlatma kurulacak listeye bir kutu daha eklemek için kameraya döner |
+| “okuttuğum ilaçların hepsi için dokuzda hatırlat” | Son okutulan ilaçların hepsine aynı saatte hatırlatma kurar (onay sorar) |
 | “ajandamı oku”, “hatırlatmalarımı söyle” | Hatırlatmaları saat sırasıyla okur |
 | “dokuzdaki hatırlatmayı sil” | Onay alarak siler |
 | “her gün saat dokuzda hatırlat” | Son okutulan ilaç için hatırlatma kurar |
@@ -196,9 +198,15 @@ kapalıdır. Konuşmayı kesmek için “Sesli komut ver” düğmesine basılı
 ### Tuşlarla (önerilen)
 1. İlacın karekodunu okutun; uygulama adını ve son kullanma tarihini söyler.
 2. **“Hatırlatma kur”** düğmesine basın. (Hiç ilaç okutulmadıysa: “Önce
-   ilacın karekodunu okutun.”)
-3. Saat seçme ekranı açılır ve “Hatırlatma saati ekranı, Coraspin 100
-   miligram. Seçili saat: Sabah 09:00.” der.
+   ilacın karekodunu okutun.”) **Hatırlatma kur** ekranı açılır: “Hatırlatma
+   kur ekranı. Coraspin 100 miligram. Saat: Sabah 09:00.” Ekranda ilaç
+   (ya da ilaçlar) ve saat büyük yazıyla durur. Tuşlar: **Saat: Sabah
+   09:00**, **Başka ilaç ekle**, (iki ve daha fazla ilaçta) **Son ekleneni
+   çıkar**, en altta **Kaydet**.
+3. **“Saat: …”** tuşu saat seçme ekranını açar: “Hatırlatma saati ekranı,
+   Coraspin 100 miligram. Seçili saat: Sabah 09:00.” Saat seçilip en
+   alttaki **Tamam**'a basılınca Hatırlatma kur ekranına dönülür (“Hatırlatma
+   kur ekranı. Saat: Akşam 20:00.”); Geri saati değiştirmeden döner.
    - Seçili saat ekranın üstünde **büyük rakamlarla** ve altında “sabah /
      öğlen / akşam / gece” yazısıyla durur (yalnızca rakama bakmadan da
      anlaşılsın). Bu alan kaydırılmaz, hep görünür.
@@ -208,15 +216,48 @@ kapalıdır. Konuşmayı kesmek için “Sesli komut ver” düğmesine basılı
      yuvarlar; gece yarısından sonra başa döner).
    - Her değişiklikte yeni saat sesli okunur (“Akşam 20:15”). TalkBack'te
      düğmeler “Daha geç: 15 dakika ileri” diye okunur.
-4. En alttaki **“Kaydet”** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün
-   20:00'de.” Sol üstteki **“Geri”** ya da telefonun geri tuşu: “Hatırlatma
-   kurulmadı.”
+4. Hatırlatma kur ekranının en altındaki **“Kaydet”** hatırlatmayı kurar:
+   “Hatırlatma kuruldu. Her gün 20:00'de.” Sol üstteki **“Geri”** ya da
+   telefonun geri tuşu: “Hatırlatma kurulmadı.”
 5. **Not** (isteğe bağlı): Menü > Hatırlatmalarım > hatırlatma > **“Not
    ekle”** ya da sesle “dokuzdaki hatırlatmaya not ekle”. Not klavyeyle
    yazılır ya da **“Notu sesle söyle”** tuşuyla söylenir (mikrofon yalnızca bu
    tuşla açılır). Not en fazla 200 harftir; uygulama nota bir şey eklemez,
    değiştirmez. Not silinmeden önce onay istenir ve 30 saniye geri
    alınabilir.
+
+### Birden fazla ilaca tek seferde
+
+Aynı saatte birden çok ilaç alınıyorsa hepsine tek seferde hatırlatma
+kurulabilir. **“Başka ilaç ekle” ana ekranda yoktur** (ana ekran dört tuşta
+kalır); yalnızca Hatırlatma kur ekranında çıkar.
+
+1. İlk ilacı okutun, **Hatırlatma kur**'a basın.
+2. **Başka ilaç ekle**: ana ekrana (kameraya) dönülür: “Eklenecek ilacın
+   kutusunu kameraya tutun. Vazgeçmek için Hatırlatmaya dön tuşuna basın.”
+   Bu sırada ana ekranın sol tuşu **“Hatırlatmaya dön”** olur; tuş sayısı
+   ve yerleri değişmez.
+3. İkinci kutuyu okutun. Uygulama ilacın adını ve son kullanma tarihini
+   söyler, ilacı listeye ekler ve Hatırlatma kur ekranını yeniden açar:
+   “Majezik 100 miligram. Son kullanma tarihi Mart 2027. Listeye eklendi.
+   Hatırlatma kur ekranı. 2 ilaç: Coraspin 100 miligram ve Majezik 100
+   miligram. Saat: Sabah 09:00.” Ekranda ilaçlar numaralı yazılır.
+4. İstediğiniz kadar tekrarlayın (en fazla 5 ilaç). Aynı ilaç ikinci kez
+   okutulursa “Bu ilaç zaten listede.” denir. Yanlış kutu eklendiyse **Son
+   ekleneni çıkar**.
+5. Saati seçip **Kaydet**: “2 hatırlatma kuruldu. Her gün 20:00'de:
+   Coraspin 100 miligram ve Majezik 100 miligram.” Listedeki bir ilacın o
+   saatte zaten hatırlatması varsa ayrıca söylenir. Her ilaç için ayrı
+   hatırlatma (ve ayrı bildirim) kurulur; Hatırlatmalarım'da ayrı satırlar
+   olarak görünür, ayrı ayrı silinir ve not eklenir.
+
+**Sesle:** ilk ilacı okuttuktan sonra Sesli komut ver'e basıp **“başka ilaç
+ekle”** deyin, ikinci kutuyu okutun (mikrofon kendiliğinden açılmaz), sonra
+yine Sesli komut ver'e basıp **“her gün akşam sekizde hatırlat”** deyin.
+Onay sorusu bütün ilaçları sayar: “Coraspin 100 miligram ve Majezik 100
+miligram için her gün akşam 20:00'de hatırlatma kurulsun mu?” Ya da birkaç
+kutuyu art arda okutup **“okuttuğum ilaçların hepsi için akşam sekizde
+hatırlat”** deyin (son 10 dakikada okutulanlar, en fazla 5).
 
 ### Sesle (isteğe bağlı)
 “Sesli komut ver”e basıp **“her gün saat dokuzda hatırlat”** deyin.

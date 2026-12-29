@@ -1,7 +1,7 @@
 /// Hatırlatma saatini sesle değil tuşlarla seçmek için ekran.
 ///
 /// Yalnızca dört büyük tuş vardır: "Hazır saat" (sırayla sabah, öğle,
-/// akşam), "Daha erken" ve "Daha geç" (15'er dakika) ve en altta "Kaydet".
+/// akşam), "Daha erken" ve "Daha geç" (15'er dakika) ve en altta "Tamam". "Hatırlatma kur" ekranının "Saat" tuşuyla açılır.
 /// Seçilen saat ekranda büyük yazılır ve her değişiklikte sesli okunur.
 library;
 
@@ -143,14 +143,14 @@ class _SaatSeciciSayfasiState extends State<SaatSeciciSayfasi> {
     final ad = widget.ilacAdi;
     return EkranIskeleti(
       baslik: 'Hatırlatma saati',
-      geriIpucu: 'Hatırlatma kurmadan geri döner',
+      geriIpucu: 'Saati değiştirmeden Hatırlatma kur ekranına döner',
       yardim: YardimDugmesi(
-        ekran: YardimEkrani.hatirlatmaKur,
+        ekran: YardimEkrani.hatirlatmaSaati,
         soyle: widget.soyle,
       ),
       altIslem: BuyukDugme(
-        yazi: 'Kaydet',
-        ipucu: 'Seçili saat için her gün hatırlatma kurar',
+        yazi: 'Tamam',
+        ipucu: 'Seçili saati kullanır ve Hatırlatma kur ekranına döner',
         simge: Icons.check_circle,
         onPressed: () => Navigator.pop<HatirlatmaSecimi>(context, (
           saat: _secim.bilgi,

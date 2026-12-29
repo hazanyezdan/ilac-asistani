@@ -116,8 +116,13 @@ void main() {
     );
     await soyler(
       'Hatırlatma kur',
+      'Hatırlatma kur ekranı. Coraspin 100 miligram.',
+    );
+    await soyler(
+      'Saat: Sabah 09:00',
       'Hatırlatma saati ekranı, Coraspin 100 miligram.',
     );
+    await soyler('Geri', 'Saat değişmedi. Hatırlatma kur ekranı.');
     expect(telefon.dinlemeSayisi, 0, reason: 'mikrofon kendiliğinden açılmaz');
     telefon.dokum.kaydet('n1', 'n1. Her ekran adını söyler');
     await uygulamayiKapat(tester);
@@ -179,13 +184,16 @@ void main() {
       'Coraspin kutusunu tuttu',
     );
     await bas(tester, telefon, 'Hatırlatma kur');
+    await talkBackDenetimi(tester, 'Hatırlatma kur');
+    expect(find.bySemanticsLabel(RegExp('Başka ilaç ekle')), findsOneWidget);
+    await bas(tester, telefon, 'Saat: Sabah 09:00');
     await talkBackDenetimi(tester, 'Hatırlatma saati');
     // "Daha geç" tuşu TalkBack'te ne yaptığını da söyler.
     expect(find.bySemanticsLabel(RegExp('Daha geç')), findsOneWidget);
     telefon.dokum
       ..olay(
         'ana ekran, Menü, Hatırlatmalarım, hatırlatma, not, Ayarlar, üç ayar '
-        'grubu, rehber ve saat seçme ekranlarında her tuşun TalkBack adı var, '
+        'grubu, rehber, Hatırlatma kur ve saat seçme ekranlarında her tuşun TalkBack adı var, '
         'hiçbiri iki kez okunmuyor, dokunma alanları 48 pikselden büyük',
       )
       ..kaydet('n2', 'n2. TalkBack ile tuş adları');

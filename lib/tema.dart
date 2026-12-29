@@ -184,6 +184,8 @@ ThemeData uygulamaTemasi() {
       backgroundColor: Renkler.arkaPlan,
       foregroundColor: Renkler.yazi,
       titleTextStyle: TextStyle(
+        // Android'in sistem yazı tipi (gövde yazılarıyla aynı).
+        fontFamily: 'Roboto',
         fontSize: YaziBoyutu.baslik,
         fontWeight: FontWeight.bold,
         color: Renkler.yazi,

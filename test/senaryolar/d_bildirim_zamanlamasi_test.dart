@@ -40,8 +40,10 @@ void main() {
       'Coraspin kutusunu okuttu',
     );
     await bas(tester, telefon, 'Hatırlatma kur');
+    await bas(tester, telefon, 'Saat: Sabah 09:00');
     await bas(tester, telefon, 'Hazır saat');
     await bas(tester, telefon, 'Hazır saat');
+    await bas(tester, telefon, 'Tamam');
     await bas(tester, telefon, 'Kaydet', saniye: 3);
 
     final ana = telefon.bildirimler.values.firstWhere((b) => b.id % 10 == 0);

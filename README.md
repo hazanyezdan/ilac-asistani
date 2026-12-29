@@ -100,7 +100,7 @@ ekranda en fazla dört büyük tuş vardır.
 | **Menü** (sol üst) | Menüyü açar (aşağıda). |
 | **Yardım** (sağ üst) | O ekrandaki tuşları ve yapılabilecekleri kısaca okur. Her ekranda aynı köşededir. |
 | **Kamerayı aç** | Kamera kapalıysa kamera alanında durur. Basınca kamera iznini ister ve kamerayı açar. İzin daha önce verildiyse kamera açılışta kendiliğinden açılır ve bu tuş görünmez. |
-| **Hatırlatma kur** | Son okutulan ilaç için saat seçme ekranını açar. Hiç ilaç okutulmadıysa “Önce ilacın karekodunu okutun.” der. Bu tuşun yerinde, bir bildirime dokunduğunuzda **Ertele**, bir şey sildikten sonra 30 saniye **Geri al** durur. |
+| **Hatırlatma kur** | Son okutulan ilaç için Hatırlatma kur ekranını açar (saat seçme ve “Başka ilaç ekle” orada). Hiç ilaç okutulmadıysa “Önce ilacın karekodunu okutun.” der. Bu tuşun yerinde, bir bildirime dokunduğunuzda **Ertele**, bir şey sildikten sonra 30 saniye **Geri al** durur. |
 | **Aldım** | İlacı aldığınızı kaydeder, o günün bekleyen tekrar hatırlatmasını iptal eder. Listede “Bugün alındı, saat 09:05” yazar. |
 | **Tekrar söyle** | Son söylenen cümleyi yeniden okur. |
 | **Sesli komut ver** (en altta) | Mikrofonu açar ve bir komut dinler. İlk basışta mikrofon izni istenir. Mikrofon yalnızca bu tuşla açılır. |
@@ -177,17 +177,24 @@ sondadır.
    tarihi geçmiş / yaklaşmış ya da yanlış kutuysa tek uzun titreşim) ve ilacın **adını** ve **son kullanma
    tarihini** söyler. Tarih geçmişse önce “Dikkat!” uyarısı gelir. Bundan
    sonra uygulama **soru sormaz** ve **mikrofonu açmaz**.
-3. Hatırlatma kurmak için **“Hatırlatma kur”** düğmesine basın. Saat seçme
-   ekranı açılır:
+3. Hatırlatma kurmak için **“Hatırlatma kur”** düğmesine basın. Hatırlatma
+   kur ekranı açılır: ilaç ve saat büyük yazıyla durur; tuşlar **Saat**,
+   **Başka ilaç ekle** ve en altta **Kaydet**.
+   - **Başka ilaç ekle:** aynı saatte alınan başka bir ilacın kutusunu
+     okutup listeye eklersiniz; Kaydet hepsine aynı saatte hatırlatma kurar
+     (“2 hatırlatma kuruldu. Her gün 20:00'de: Coraspin 100 miligram ve
+     Majezik 100 miligram.”). Bu tuş ana ekranda yoktur, yalnızca bu
+     ekrandadır. Sesle: “başka ilaç ekle”.
+   - **Saat** tuşu saat seçme ekranını açar (seçip **Tamam**):
    - Seçili saat ekranın üstünde **büyük rakamlarla** ve altında “sabah /
      öğlen / akşam / gece” yazısıyla durur; her değişiklikte sesli okunur
      (“Akşam 20:00”).
    - **Hazır saat:** her basışta sıradaki hazır saate geçer: Sabah 09:00,
      Öğle 12:00, Akşam 20:00.
    - **Daha erken / Daha geç:** saati 15'er dakika değiştirir.
-   - En alttaki **Kaydet** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün
-     20:00'de.” Sol üstteki **Geri** (ya da telefonun geri tuşu) kurmadan
-     döner.
+   - Hatırlatma kur ekranındaki **Kaydet** hatırlatmayı kurar: “Hatırlatma
+     kuruldu. Her gün 20:00'de.” Sol üstteki **Geri** (ya da telefonun geri
+     tuşu) kurmadan döner.
    - **Not:** kurulan hatırlatmanın ekranından (Menü > Hatırlatmalarım >
      hatırlatma > Not ekle) ya da sesle (“dokuzdaki hatırlatmaya not ekle”)
      eklenir. Klavyeyle yazılır ya da “Notu sesle söyle”ye basıp söylenir.
@@ -487,3 +494,12 @@ güncellemede betik dosyayı baştan yazar.
   metin okuma ve konuşma tanıma hizmetlerini bulabilmek.
 - `flutter_local_notifications` alıcıları: zamanlanmış bildirimler, yeniden
   başlatma ve bildirim düğmeleri için.
+
+## Ekran görüntüleri
+
+`ekran_goruntuleri/` klasöründeki görüntüler testlerdeki sahte telefonla
+üretilir (kamera alanı bu yüzden siyahtır):
+
+```
+flutter test tool/ekran_goruntuleri_test.dart
+```
