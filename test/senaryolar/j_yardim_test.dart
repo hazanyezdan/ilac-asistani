@@ -1,7 +1,8 @@
 /// Senaryo j: yardım.
 ///
-/// Uygulamada ekranda bir "Yardım" tuşu ve ilk kullanım rehberi yok;
-/// yardım yalnızca "Sesli komut ver" ile "yardım" denince söyleniyor.
+/// Bu dosya "yardım" sesli komutunu dener. Sonradan eklenen ekrandaki
+/// "Yardım" tuşları, ilk kullanım rehberi ve hatırlatma notu
+/// j_rehber_yardim_not_test.dart dosyasında denenir.
 library;
 
 import 'package:flutter_test/flutter_test.dart';

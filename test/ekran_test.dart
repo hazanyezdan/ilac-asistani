@@ -79,7 +79,7 @@ void main() {
   late SahtePlatform platform;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({...eskiTestlerinOnAyari});
     platform = SahtePlatform();
   });
 

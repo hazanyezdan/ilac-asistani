@@ -4,42 +4,132 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:vibration/vibration.dart';
 
 import 'ajanda.dart';
 import 'ayarlar.dart';
+import 'ayarlar_sayfasi.dart';
 import 'bip.dart';
 import 'cihaz.dart';
+import 'dokunarak_dinle.dart';
 import 'dugmeler.dart';
 import 'hatirlatma_servisi.dart';
 import 'ilac_veritabani.dart';
 import 'karekod.dart';
+import 'not_sayfasi.dart';
+import 'rehber.dart';
 import 'komutlar.dart';
 import 'saat_ayristir.dart';
 import 'saat_secici.dart';
 import 'ses.dart';
 import 'tema.dart';
+import 'titresim.dart';
 import 'turkce.dart';
 import 'yazi_eslestirme.dart';
+import 'yardim.dart';
 import 'yazi_okuyucu.dart';
-import 'zamanlama.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const IlacAsistaniApp());
 }
 
-class IlacAsistaniApp extends StatelessWidget {
+class IlacAsistaniApp extends StatefulWidget {
   const IlacAsistaniApp({super.key});
 
   @override
+  State<IlacAsistaniApp> createState() => _IlacAsistaniAppState();
+}
+
+class _IlacAsistaniAppState extends State<IlacAsistaniApp>
+    with WidgetsBindingObserver {
+  final AyarlarModeli _ayarlar = AyarlarModeli();
+  late final DokunarakDinle _dokunma = DokunarakDinle(
+    ayarAcik: () => _ayarlar.dokunarakDinle,
+    ekranOkuyucuAcik: () => WidgetsBinding
+        .instance
+        .platformDispatcher
+        .accessibilityFeatures
+        .accessibleNavigation,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    Renkler.palet = _paletSec(_ayarlar.renkTemasi);
+    _ayarlar.addListener(_ayarDegisti);
+    unawaited(_ayarlar.yukle());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ayarlar.removeListener(_ayarDegisti);
+    super.dispose();
+  }
+
+  static RenkPaleti _paletSec(RenkTemasi t) => switch (t) {
+    RenkTemasi.siyahUzerineBeyaz => siyahUzerineBeyazPalet,
+    RenkTemasi.siyahUzerineSari => siyahUzerineSariPalet,
+  };
+
+  void _ayarDegisti() {
+    final palet = _paletSec(_ayarlar.renkTemasi);
+    if (!identical(palet, Renkler.palet)) {
+      Renkler.palet = palet;
+      _hepsiniYenidenCiz();
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// TalkBack açılıp kapanınca "Dokunarak dinle" kendiliğinden devre dışı
+  /// kalır ya da yeniden çalışır; seçili tuş unutulur.
+  @override
+  void didChangeAccessibilityFeatures() {
+    _dokunma.secici.temizle();
+    _hepsiniYenidenCiz();
+    if (mounted) setState(() {});
+  }
+
+  /// Renkler sabit (const) olarak kurulmuş parçalarda da değişsin diye bütün
+  /// ekran yeniden çizilir.
+  void _hepsiniYenidenCiz() {
+    void isaretle(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(isaretle);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(isaretle);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'İlaç Asistanı',
-      debugShowCheckedModeBanner: false,
-      // Az gören kullanıcılar için yüksek kontrastlı koyu tema (lib/tema.dart).
-      theme: uygulamaTemasi(),
-      home: const TaramaEkrani(),
+    return AyarKapsami(
+      notifier: _ayarlar,
+      child: DokunarakDinleKapsami(
+        denetleyici: _dokunma,
+        child: MaterialApp(
+          title: 'İlaç Asistanı',
+          debugShowCheckedModeBanner: false,
+          // Az gören kullanıcılar için yüksek kontrastlı koyu tema
+          // (lib/tema.dart); renkler Ayarlar'dan seçilir.
+          theme: uygulamaTemasi(),
+          // Uygulamanın kendi yazı boyutu, telefonun ayarının üzerine eklenir.
+          builder: (context, child) {
+            final mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                textScaler: CarpanliYaziOlcegi(
+                  mq.textScaler,
+                  _ayarlar.yaziBoyutu.carpan,
+                ),
+              ),
+              child: child!,
+            );
+          },
+          home: const TaramaEkrani(),
+        ),
+      ),
     );
   }
 }
@@ -83,6 +173,11 @@ class TaramaEkraniState extends State<TaramaEkrani>
   final AjandaDeposu _depo = AjandaDeposu();
   late final HatirlatmaServisi _servis = HatirlatmaServisi(depo: _depo);
   final AyarDeposu _ayarlar = AyarDeposu();
+
+  /// Kullanıcının ayarları (konuşma hızı, titreşim, erteleme süresi...).
+  late AyarlarModeli _model;
+  DokunarakDinle? _dokunma;
+  late final Titresim _titresim = Titresim(acikMi: () => _model.titresimAcik);
 
   // Bip ile yönlendirme ve "kod bulunamadı" ipucu.
   bool _bipAcik = true;
@@ -160,7 +255,24 @@ class TaramaEkraniState extends State<TaramaEkrani>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _model = AyarKapsami.of(context);
+    final d = DokunarakDinleKapsami.oku(context);
+    if (d != null && !identical(d, _dokunma)) {
+      _dokunma = d
+        ..soyleyici = _ses.soyle
+        ..susturucu = _ses.sustur;
+    }
+  }
+
+  @override
   void dispose() {
+    final d = _dokunma;
+    if (d != null) {
+      d.soyleyici = null;
+      d.susturucu = null;
+    }
     WidgetsBinding.instance.removeObserver(this);
     _bipleriDurdur();
     _ipucuZamanlayici?.cancel();
@@ -216,6 +328,8 @@ class TaramaEkraniState extends State<TaramaEkrani>
   /// izni de "Sesli komut ver"e ilk basışta istenir.
   Future<void> _baslat() async {
     await _ses.hazirla();
+    await _model.yukle();
+    await _ses.hizAyarla(_model.konusmaHizi.oran);
     _bipAcik = await _ayarlar.bipAcikMi();
     _ikiKezDokunma = await _ayarlar.ikiKezDokunmaAcikMi();
     _ilaclar = await IlacVeritabani.yukle();
@@ -242,10 +356,33 @@ class TaramaEkraniState extends State<TaramaEkrani>
       (_) => _ipucuKontrol(),
     );
     if (acilis != null) {
+      // Bildirimle açıldıysa önce hatırlatma okunur; rehber bir sonraki
+      // açılışa kalır.
       await _bildirimYaniti(acilis);
+    } else if (!_model.rehberGoruldu) {
+      await _rehberiGoster();
     } else {
       await _konus('İlaç Asistanı hazır.');
     }
+  }
+
+  /// İlk kullanım rehberi. İlk açılışta bir kez kendiliğinden açılır;
+  /// bitirilince ya da atlanınca bir daha kendiliğinden açılmaz. Ayarlar
+  /// ekranından tekrar açılabilir.
+  Future<void> _rehberiGoster() async {
+    if (!mounted) return;
+    await _mesgulken(() async {
+      final bitti = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => RehberSayfasi(soyle: _ses.soyle)),
+      );
+      await _model.rehberGorulduAyarla(true);
+      await _konus(
+        bitti == true
+            ? 'Rehber bitti. İlaç Asistanı hazır.'
+            : 'Rehber kapatıldı. İlaç Asistanı hazır. Rehberi Ayarlar '
+                  'ekranından tekrar açabilirsiniz.',
+      );
+    });
   }
 
   /// Mikrofon iznini ister. Yalnızca kullanıcı "Sesli komut ver" düğmesine
@@ -416,20 +553,21 @@ class TaramaEkraniState extends State<TaramaEkrani>
           style: const TextStyle(fontSize: YaziBoyutu.normal),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(
-              'Hayır',
-              style: TextStyle(fontSize: YaziBoyutu.buyuk),
+          for (final (yazi, deger) in [('Hayır', false), ('Evet', true)])
+            Builder(
+              builder: (tusBaglami) => TextButton(
+                onPressed: dokunmaSar(
+                  tusBaglami,
+                  ad: yazi,
+                  aciklama: soru,
+                  eylem: () => Navigator.pop(context, deger),
+                ),
+                child: Text(
+                  yazi,
+                  style: const TextStyle(fontSize: YaziBoyutu.buyuk),
+                ),
+              ),
             ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(
-              'Evet',
-              style: TextStyle(fontSize: YaziBoyutu.buyuk),
-            ),
-          ),
         ],
       ),
     );
@@ -450,12 +588,6 @@ class TaramaEkraniState extends State<TaramaEkrani>
   // ---------------------------------------------------------------------
   // Karekod okuma
   // ---------------------------------------------------------------------
-
-  Future<void> _titret() async {
-    if (await Vibration.hasVibrator()) {
-      await Vibration.vibrate(duration: 300);
-    }
-  }
 
   Future<void> _kodOkundu(BarcodeCapture yakalama) async {
     if (yakalama.barcodes.isEmpty) return;
@@ -528,7 +660,16 @@ class TaramaEkraniState extends State<TaramaEkrani>
     );
     if (kontrol != null) metin += ' ${Ajanda.ilacKontrolCumlesi(kontrol)}';
 
-    unawaited(_titret());
+    // Kısa "okundu" titreşimi; ardından uyarı (yanlış kutu, son kullanma)
+    // ya da başarı (doğru ilaç) deseni.
+    unawaited(
+      _titresim.okundu(
+        sonuc: okumaSonucuDeseni(
+          sonKullanma: ilac?.sonKullanma,
+          dogruIlac: kontrol?.dogru,
+        ),
+      ),
+    );
     await _mesgulken(() async {
       if (mounted) setState(() => _durum = metin);
       // Yalnızca ilacın adı ve son kullanma tarihi okunur; ardından soru
@@ -630,7 +771,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
       if (yazi == null || yazi.trim().isEmpty) return;
       final eslesme = yazidanIlacBul(yazi, _ilaclar.markaIndeksi);
       if (eslesme == null) return;
-      unawaited(_titret());
+      unawaited(_titresim.titret(TitresimDeseni.kodOkundu));
       await _konus(eslesme.cumle);
     });
   }
@@ -665,6 +806,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
         saat = cevap == null ? null : saatiAyikla(cevap);
       }
       if (saat == null) {
+        unawaited(_titresim.titret(TitresimDeseni.uyari));
         await _konus(
           'Saati anlayamadım, hatırlatma kurmadım. İsterseniz ilacı kameraya '
           'tekrar tutabilirsiniz.',
@@ -692,6 +834,9 @@ class TaramaEkraniState extends State<TaramaEkrani>
         saat = yeniSaat;
         continue;
       }
+      if (cevap.yanit != Yanit.hayir) {
+        unawaited(_titresim.titret(TitresimDeseni.uyari));
+      }
       await _konus(
         cevap.yanit == Yanit.hayir
             ? 'Hatırlatma iptal edildi.'
@@ -702,7 +847,11 @@ class TaramaEkraniState extends State<TaramaEkrani>
     await _konus('Hatırlatma kurmadım.');
   }
 
-  Future<void> _hatirlatmaKaydet(OkunanIlac ilac, SaatBilgisi saat) async {
+  Future<void> _hatirlatmaKaydet(
+    OkunanIlac ilac,
+    SaatBilgisi saat, {
+    String? not,
+  }) async {
     final uyari = await _bildirimIzinleriniAl();
     final sonuc = _ajanda.ekle(
       saat: saat.saat,
@@ -710,6 +859,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
       gtin: ilac.gtin,
       ilacAdi: ilac.ad,
       sonKullanma: ilac.skt,
+      not: not,
     );
     await _depo.kaydet(_ajanda);
     try {
@@ -718,11 +868,17 @@ class TaramaEkraniState extends State<TaramaEkrani>
       debugPrint('Bildirim kurulamadı: $e');
     }
     if (mounted) setState(() {});
+    unawaited(_titresim.titret(TitresimDeseni.basari));
     final saatYazisi = ekliSaatMetni(saat.saat, saat.dakika);
+    final notKismi = sonuc.hatirlatma.notCumlesi == null || not == null
+        ? ''
+        : ' ${sonuc.hatirlatma.notCumlesi}';
     await _konus(
       sonuc.yeni
-          ? 'Hatırlatma kuruldu. Her gün $saatYazisi size haber vereceğim.$uyari'
-          : 'Bu ilaç için $saatYazisi zaten bir hatırlatma vardı.$uyari',
+          ? 'Hatırlatma kuruldu. Her gün $saatYazisi size haber '
+                'vereceğim.$notKismi$uyari'
+          : 'Bu ilaç için $saatYazisi zaten bir hatırlatma vardı.'
+                '$notKismi$uyari',
     );
   }
 
@@ -776,6 +932,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
       eslesenler = _ajanda.saateGoreBul(yeniSaat);
     }
     if (eslesenler.length != 1) {
+      unawaited(_titresim.titret(TitresimDeseni.uyari));
       await _konus('Silinecek hatırlatmayı bulamadım, hiçbir şey silmedim.');
       return;
     }
@@ -810,6 +967,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
     _sonBildirimId = null;
     if (mounted) setState(() => _bekleyenHatirlatma = null);
     await _ajandayiTazele();
+    unawaited(_titresim.titret(TitresimDeseni.basari));
     await _konus(
       h == null
           ? 'Kaydedildi. İlacınızı aldığınızı not ettim.'
@@ -832,7 +990,8 @@ class TaramaEkraniState extends State<TaramaEkrani>
     await _konus(
       h == null
           ? 'Ertelenecek bir hatırlatma bulamadım.'
-          : 'Tamam, $ertelemeDakikasi dakika sonra tekrar hatırlatacağım.',
+          : 'Tamam, ${_model.ertelemeDakikasi} dakika sonra tekrar '
+                'hatırlatacağım.',
     );
   }
 
@@ -848,10 +1007,14 @@ class TaramaEkraniState extends State<TaramaEkrani>
         if (mounted) setState(() => _bekleyenHatirlatma = null);
       }
       if (h != null) {
+        if (yanit.actionId == aldimEylemi) {
+          unawaited(_titresim.titret(TitresimDeseni.basari));
+        }
         await _konus(
           yanit.actionId == aldimEylemi
               ? _aldimCumlesi(h)
-              : 'Tamam, $ertelemeDakikasi dakika sonra tekrar hatırlatacağım.',
+              : 'Tamam, ${_model.ertelemeDakikasi} dakika sonra tekrar '
+                    'hatırlatacağım.',
         );
       }
       return;
@@ -916,10 +1079,11 @@ class TaramaEkraniState extends State<TaramaEkrani>
       await _mikrofonIzniniAl();
       if (!_mikrofonVar) return;
     }
-    unawaited(Vibration.vibrate(duration: 100));
+    unawaited(_titresim.titret(TitresimDeseni.dinlemeBasladi));
     if (mounted) setState(() => _durum = 'Dinliyorum...');
     final cevap = await _ses.dinle();
     if (cevap == null) {
+      unawaited(_titresim.titret(TitresimDeseni.uyari));
       await _konus('Bir şey duyamadım. Tekrar denemek için $_dinlemeTarifi.');
     } else {
       await _komutIsle(cevap);
@@ -962,6 +1126,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
       case KomutTuru.bipKapat:
         await _bipAyarla(false);
       case KomutTuru.bilinmiyor:
+        unawaited(_titresim.titret(TitresimDeseni.uyari));
         await _konus(
           'Anlayamadım. Neler yapabileceğimi duymak için yardım deyin.',
         );
@@ -986,19 +1151,112 @@ class TaramaEkraniState extends State<TaramaEkrani>
     await _mesgulken(() async {
       await _ses.sustur();
       if (!mounted) return;
-      final saat = await Navigator.of(context).push<SaatBilgisi>(
+      final secim = await Navigator.of(context).push<HatirlatmaSecimi>(
         MaterialPageRoute(
           builder: (_) => SaatSeciciSayfasi(
             ilacAdi: ilac.ad == null ? null : kisaAd(ilac.ad!),
             soyle: _ses.soyle,
+            dinle: _notIcinDinle,
           ),
         ),
       );
-      if (saat == null) {
+      if (secim == null) {
         await _konus('Hatırlatma kurulmadı.');
         return;
       }
-      await _hatirlatmaKaydet(ilac, saat);
+      await _hatirlatmaKaydet(ilac, secim.saat, not: secim.not);
+    });
+  }
+
+  /// Not ekranındaki "Notu sesle söyle" tuşu: mikrofon yalnızca bu tuşa
+  /// basılınca açılır.
+  Future<String?> _notIcinDinle() async {
+    if (!_mikrofonVar) {
+      await _mikrofonIzniniAl();
+      if (!_mikrofonVar) return null;
+    }
+    unawaited(_titresim.titret(TitresimDeseni.dinlemeBasladi));
+    return _ses.dinle();
+  }
+
+  /// Listedeki "Not" tuşu: kurulu bir hatırlatmanın notunu ekler, değiştirir
+  /// ya da siler. Not bildirimde de görünsün diye bildirim yeniden kurulur.
+  Future<void> _notDuzenle(Hatirlatma h) async {
+    _bipleriDurdur();
+    await _ses.sustur();
+    if (!mounted) return;
+    final sonuc = await Navigator.of(context).push<NotSonucu>(
+      MaterialPageRoute(
+        builder: (_) => NotSayfasi(
+          soyle: _ses.soyle,
+          dinle: _notIcinDinle,
+          ilacAdi: h.okunacakAd,
+          baslangic: h.not,
+        ),
+      ),
+    );
+    if (sonuc == null || !sonuc.kaydedildi) {
+      await _konus('Not değişmedi.');
+      return;
+    }
+    await _ajandayiTazele();
+    final guncel = _ajanda
+        .bul(h.id)
+        ?.kopyala(not: sonuc.not, notuSil: sonuc.not == null);
+    if (guncel == null) return;
+    _ajanda.guncelle(guncel);
+    await _depo.kaydet(_ajanda);
+    try {
+      await _servis.kur(guncel);
+    } catch (e) {
+      debugPrint('Bildirim yeniden kurulamadı: $e');
+    }
+    if (mounted) setState(() {});
+    unawaited(_titresim.titret(TitresimDeseni.basari));
+    await _konus(
+      guncel.notCumlesi == null
+          ? 'Not silindi.'
+          : 'Not kaydedildi. ${guncel.notCumlesi}',
+    );
+  }
+
+  /// "Ayarlar" tuşu: ayarlar ekranını açar.
+  Future<void> _ayarlariAc() async {
+    _bipleriDurdur();
+    await _mesgulken(() async {
+      await _ses.sustur();
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => AyarlarSayfasi(
+            eylemler: AyarEylemleri(
+              soyle: _konus,
+              konusmaHiziUygula: (h) => _ses.hizAyarla(h.oran),
+              bildirimleriYenidenKur: () async {
+                await _ajandayiTazele();
+                await _servis.hepsiniYenidenKur(_ajanda);
+              },
+              rehberiGoster: () async {
+                final bitti = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => RehberSayfasi(soyle: _ses.soyle),
+                  ),
+                );
+                await _model.rehberGorulduAyarla(true);
+                await _konus(
+                  bitti == true ? 'Rehber bitti.' : 'Rehber kapatıldı.',
+                );
+              },
+              titret: _titresim.titret,
+              bipAcik: () => _bipAcik,
+              bipAyarla: _bipAyarla,
+              ikiKezDokunma: () => _ikiKezDokunma,
+              ikiKezDokunmaAyarla: _ikiKezDokunmaAyarla,
+            ),
+          ),
+        ),
+      );
+      await _konus('Ana ekran.');
     });
   }
 
@@ -1078,7 +1336,11 @@ class TaramaEkraniState extends State<TaramaEkrani>
       // çalışır; varsayılan olarak kapalıdır.
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
-        onDoubleTap: _ikiKezDokunma ? _dinlemeyiBaslat : null,
+        // "Dokunarak dinle" çalışırken iki kez dokunma tuşları çalıştırır;
+        // ekranın boş yerine iki kez dokunma o sırada dinlemeyi başlatmaz.
+        onDoubleTap: _ikiKezDokunma && !(_dokunma?.etkin ?? false)
+            ? _dinlemeyiBaslat
+            : null,
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, alan) {
@@ -1180,7 +1442,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
         aldim,
         BuyukDugme(
           yazi: 'Ertele',
-          ipucu: '$ertelemeDakikasi dakika sonra yeniden hatırlatır',
+          ipucu: '${_model.ertelemeDakikasi} dakika sonra yeniden hatırlatır',
           simge: Icons.snooze,
           kompakt: kompakt,
           onPressed: () => _mesgulken(_ertele),
@@ -1236,7 +1498,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
   Widget _durumPaneli() {
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Renkler.yuzey,
         border: Border(
           top: BorderSide(color: Renkler.vurgu, width: 3),
@@ -1255,7 +1517,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
               ValueListenableBuilder<bool>(
                 valueListenable: _ses.dinliyor,
                 builder: (context, dinliyor, _) => dinliyor
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.only(bottom: 8),
                         child: SimgeliYazi(
                           simge: Icons.mic,
@@ -1270,7 +1532,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
                 child: Text(
                   _durum,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: YaziBoyutu.buyuk,
                     fontWeight: FontWeight.bold,
                     color: Renkler.yazi,
@@ -1300,6 +1562,17 @@ class TaramaEkraniState extends State<TaramaEkrani>
               'hatırlat diyebilirsiniz.',
           simge: Icons.mic,
           onPressed: _dinlemeyiBaslat,
+        ),
+        bosluk,
+        YardimDugmesi(ekran: YardimEkrani.anaEkran, soyle: _konus),
+        bosluk,
+        BuyukDugme(
+          yazi: 'Ayarlar',
+          ipucu:
+              'Konuşma hızı, yazı boyutu, renkler, erteleme süresi ve diğer '
+              'ayarları açar',
+          simge: Icons.settings,
+          onPressed: _ayarlariAc,
         ),
         bosluk,
         BuyukDugme(
@@ -1340,7 +1613,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
           child: Text(
             'Hatırlatmalarım (${hatirlatmalar.length})',
             key: _listeBasligi,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: YaziBoyutu.baslik,
               fontWeight: FontWeight.bold,
               color: Renkler.uyari,
@@ -1348,8 +1621,14 @@ class TaramaEkraniState extends State<TaramaEkrani>
           ),
         ),
         const SizedBox(height: 8),
+        YardimDugmesi(
+          ekran: YardimEkrani.hatirlatmalarim,
+          soyle: _konus,
+          yazi: 'Hatırlatmalarım yardımı',
+        ),
+        const SizedBox(height: 12),
         if (hatirlatmalar.isEmpty)
-          const Text(
+          Text(
             'Kurulu hatırlatma yok. Bir ilacın karekodunu okutun, sonra '
             'Hatırlatma kur düğmesine basın.',
             style: TextStyle(
@@ -1396,7 +1675,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SimgeliYazi(
+          SimgeliYazi(
             simge: Icons.warning_amber_rounded,
             yazi: 'Uyarı: Türkçe ses yüklü değil',
             renk: Renkler.uyari,
@@ -1404,7 +1683,7 @@ class TaramaEkraniState extends State<TaramaEkrani>
             hizala: false,
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Uygulamanın Türkçe konuşabilmesi için telefona Türkçe ses '
             'yükleyin:\nAyarlar > Metin okuma > Google > Ses verilerini '
             'yükle > Türkçe',
@@ -1430,6 +1709,44 @@ class TaramaEkraniState extends State<TaramaEkrani>
   }
 
   Widget _hatirlatmaSatiri(Hatirlatma h) {
+    final not = h.not;
+    Widget satirDugmesi({
+      required String ad,
+      required String aciklama,
+      required IconData simge,
+      required String yazi,
+      required VoidCallback eylem,
+    }) => Builder(
+      // Her tuşun kendi bağlamı olsun: "Dokunarak dinle" tuşları buna göre
+      // ayırt eder.
+      builder: (tusBaglami) {
+        final sarili = dokunmaSar(
+          tusBaglami,
+          ad: ad,
+          aciklama: aciklama,
+          eylem: eylem,
+        );
+        return Semantics(
+          label: ad,
+          hint: aciklama,
+          button: true,
+          excludeSemantics: true,
+          onTap: sarili,
+          child: OutlinedButton(
+            onPressed: sarili,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(enKucukDugmeYuksekligi),
+              foregroundColor: Renkler.yazi,
+              side: BorderSide(color: Renkler.vurgu, width: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            ),
+            child: SimgeliYazi(simge: simge, yazi: yazi),
+          ),
+        );
+      },
+    );
+
+    final notCumlesi = h.notCumlesi;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
@@ -1444,36 +1761,49 @@ class TaramaEkraniState extends State<TaramaEkrani>
           Semantics(
             label:
                 'Her gün ${gununBolumu(h.saat)} saat ${h.saatYazisi}, '
-                '${h.okunacakAd}',
+                '${h.okunacakAd}${notCumlesi == null ? '' : '. $notCumlesi'}',
             child: ExcludeSemantics(
-              child: Text(
-                '${h.saatYazisi}  ${h.okunacakAd}',
-                style: const TextStyle(
-                  fontSize: YaziBoyutu.buyuk,
-                  fontWeight: FontWeight.bold,
-                  color: Renkler.yazi,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '${h.saatYazisi}  ${h.okunacakAd}',
+                    style: TextStyle(
+                      fontSize: YaziBoyutu.buyuk,
+                      fontWeight: FontWeight.bold,
+                      color: Renkler.yazi,
+                    ),
+                  ),
+                  if (not != null)
+                    Text(
+                      'Not: $not',
+                      style: TextStyle(
+                        fontSize: YaziBoyutu.normal,
+                        fontWeight: FontWeight.bold,
+                        color: Renkler.uyari,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
           const SizedBox(height: 8),
-          Semantics(
-            label: 'Saat ${h.saatYazisi} hatırlatmasını sil',
-            button: true,
-            excludeSemantics: true,
-            child: OutlinedButton(
-              onPressed: () => _mesgulken(() => _silOnayla(h)),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(enKucukDugmeYuksekligi),
-                foregroundColor: Renkler.yazi,
-                side: const BorderSide(color: Renkler.vurgu, width: 3),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-              ),
-              child: const SimgeliYazi(simge: Icons.delete, yazi: 'Sil'),
-            ),
+          satirDugmesi(
+            ad: 'Saat ${h.saatYazisi} hatırlatmasını sil',
+            aciklama: 'Sorduktan sonra siler',
+            simge: Icons.delete,
+            yazi: 'Sil',
+            eylem: () => _mesgulken(() => _silOnayla(h)),
+          ),
+          const SizedBox(height: 8),
+          satirDugmesi(
+            ad: not == null
+                ? 'Saat ${h.saatYazisi} hatırlatmasına not ekle'
+                : 'Saat ${h.saatYazisi} hatırlatmasının notunu değiştir',
+            aciklama: 'Not ekranını açar',
+            simge: Icons.edit_note,
+            yazi: not == null ? 'Not ekle' : 'Notu değiştir',
+            eylem: () => _mesgulken(() => _notDuzenle(h)),
           ),
         ],
       ),

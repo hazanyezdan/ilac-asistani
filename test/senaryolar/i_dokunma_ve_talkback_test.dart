@@ -1,9 +1,8 @@
 /// Senaryo i: ekrana iki kez dokunma ve TalkBack.
 ///
-/// "Tek dokunuşta tuşun adını söyleme, çift dokunuşta çalıştırma" diye ayrı
-/// bir "dokunarak dinle" modu uygulamada yok; bu davranışı telefonun kendi
-/// TalkBack'i sağlar. Uygulamada olan: "Ekrana iki kez dokununca dinle"
-/// ayarı ve TalkBack açıkken konuşmanın TalkBack'e verilmesi.
+/// Bu dosya "Ekrana iki kez dokununca dinle" ayarını ve TalkBack açıkken
+/// konuşmanın TalkBack'e verilmesini dener. Sonradan eklenen "Dokunarak
+/// dinle" modu i_dokunarak_dinle_test.dart dosyasında denenir.
 library;
 
 import 'package:flutter/widgets.dart';

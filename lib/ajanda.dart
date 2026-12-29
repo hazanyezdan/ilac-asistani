@@ -21,6 +21,7 @@ class Hatirlatma {
     this.sonAlim,
     this.sonErteleme,
     this.sonKullanma,
+    this.not,
   });
 
   factory Hatirlatma.jsondan(Map<String, dynamic> j) => Hatirlatma(
@@ -32,7 +33,22 @@ class Hatirlatma {
     sonAlim: _tarih(j['sonAlim']),
     sonErteleme: _tarih(j['sonErteleme']),
     sonKullanma: _tarih(j['sonKullanma']),
+    // Eski kayıtlarda "not" alanı yoktur; o zaman not yok sayılır.
+    not: notuTemizle(j['not'] is String ? j['not'] as String : null),
   );
+
+  /// Notun en fazla uzunluğu (harf).
+  static const int notSiniri = 200;
+
+  /// Kullanıcının yazdığı ya da söylediği notu saklanacak hâle getirir:
+  /// baştaki/sondaki boşluklar ve satır sonları atılır, çok uzunsa
+  /// kısaltılır. Nota hiçbir şey eklenmez; boşsa `null`.
+  static String? notuTemizle(String? not) {
+    if (not == null) return null;
+    final temiz = not.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (temiz.isEmpty) return null;
+    return temiz.length <= notSiniri ? temiz : temiz.substring(0, notSiniri);
+  }
 
   final int id;
   final int saat;
@@ -54,15 +70,29 @@ class Hatirlatma {
   /// yeni kutusu okutulunca güncellenir.
   final DateTime? sonKullanma;
 
+  /// Kullanıcının kendi notu ("mavi kutudaki"). Olduğu gibi okunur.
+  final String? not;
+
+  /// "Notunuz: mavi kutudaki." (not yoksa `null`). Notun sonunda nokta,
+  /// soru ya da ünlem işareti varsa yeni nokta eklenmez.
+  String? get notCumlesi {
+    final n = not;
+    if (n == null) return null;
+    final bitmis = RegExp(r'[.!?…]$').hasMatch(n);
+    return 'Notunuz: $n${bitmis ? '' : '.'}';
+  }
+
   String get saatYazisi => saatMetni(saat, dakika);
 
   /// Sesli okunacak kısa ad: "Coraspin 100 miligram" ya da "ilacınız".
   String get okunacakAd => ilacAdi == null ? 'ilacınız' : kisaAd(ilacAdi!);
 
   /// "Saat 09:00. Coraspin 100 miligram alma zamanı." cümlesi.
+  /// Not varsa sonuna eklenir: "… alma zamanı. Notunuz: mavi kutudaki."
   String get almaZamaniCumlesi =>
       'Saat $saatYazisi. '
-      '${ilacAdi == null ? 'İlacınızı' : kisaAd(ilacAdi!)} alma zamanı.';
+      '${ilacAdi == null ? 'İlacınızı' : kisaAd(ilacAdi!)} alma zamanı.'
+      '${notCumlesi == null ? '' : ' $notCumlesi'}';
 
   /// Kayıtlı kutunun son kullanma tarihi geçtiyse ya da [sktUyariEsigi]
   /// günden az kaldıysa uyarı cümlesi; değilse `null`.
@@ -77,10 +107,13 @@ class Hatirlatma {
     return '${bas}ne $kalan gün kaldı (${gunAyYilYaz(skt)}).';
   }
 
+  /// [not] verilirse değiştirilir; [notuSil] `true` ise not kaldırılır.
   Hatirlatma kopyala({
     DateTime? sonAlim,
     DateTime? sonErteleme,
     DateTime? sonKullanma,
+    String? not,
+    bool notuSil = false,
   }) => Hatirlatma(
     id: id,
     saat: saat,
@@ -90,6 +123,7 @@ class Hatirlatma {
     sonAlim: sonAlim ?? this.sonAlim,
     sonErteleme: sonErteleme ?? this.sonErteleme,
     sonKullanma: sonKullanma ?? this.sonKullanma,
+    not: notuSil ? null : (notuTemizle(not) ?? this.not),
   );
 
   Map<String, dynamic> jsona() => {
@@ -101,6 +135,7 @@ class Hatirlatma {
     'sonAlim': sonAlim?.toIso8601String(),
     'sonErteleme': sonErteleme?.toIso8601String(),
     'sonKullanma': sonKullanma?.toIso8601String(),
+    'not': ?not,
   };
 
   static DateTime? _tarih(Object? deger) =>
@@ -145,10 +180,11 @@ class Ajanda {
     String? gtin,
     String? ilacAdi,
     DateTime? sonKullanma,
+    String? not,
   }) {
     for (final h in _liste) {
       if (h.saat == saat && h.dakika == dakika && h.gtin == gtin) {
-        final guncel = h.kopyala(sonKullanma: sonKullanma);
+        final guncel = h.kopyala(sonKullanma: sonKullanma, not: not);
         guncelle(guncel);
         return (hatirlatma: guncel, yeni: false);
       }
@@ -161,6 +197,7 @@ class Ajanda {
       gtin: gtin,
       ilacAdi: ilacAdi,
       sonKullanma: sonKullanma,
+      not: Hatirlatma.notuTemizle(not),
     );
     _liste.add(h);
     return (hatirlatma: h, yeni: true);
@@ -308,11 +345,12 @@ class Ajanda {
     final parcalar = sirali.map(
       (h) =>
           '${buyukHarfleBasla(gununBolumu(h.saat))} '
-          '${ekliSaatMetni(h.saat, h.dakika)} ${h.okunacakAd}',
+          '${ekliSaatMetni(h.saat, h.dakika)} ${h.okunacakAd}.'
+          '${h.notCumlesi == null ? '' : ' ${h.notCumlesi}'}',
     );
     final uyarilar = {for (final h in sirali) ?h.sktCumlesi(bugun: bugun)}
         .join(' ');
-    return '${_liste.length} hatırlatmanız var. ${parcalar.join('. ')}.'
+    return '${_liste.length} hatırlatmanız var. ${parcalar.join(' ')}'
         '${uyarilar.isEmpty ? '' : ' $uyarilar'}';
   }
 

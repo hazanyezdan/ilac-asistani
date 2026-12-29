@@ -10,7 +10,7 @@ Görme engelli kişiler için hazırlanmış, tamamen Türkçe bir Android uygul
 - **Kendiliğinden soru sormaz, mikrofonu kendiliğinden açmaz.** Her şey
   ekrandaki **büyük tuşlarla** yapılır: “Hatırlatma kur”, “Aldım”, “Tekrar
   söyle”, “Hatırlatmalarım”, “Bugün ilacımı aldım mı?”, “Sesli komut ver”,
-  “Feneri aç”, “Kamerayı aç”.
+  “Yardım”, “Ayarlar”, “Feneri aç”, “Kamerayı aç”.
 - Hatırlatma saati **tuşlarla** seçilir: hazır saatler (Sabah 09:00, Öğle
   12:00, Akşam 20:00) ya da büyük **+ / –** düğmeleri.
 - İsteyen **“Sesli komut ver”** düğmesine basıp sesle de komut verebilir
@@ -23,6 +23,16 @@ Görme engelli kişiler için hazırlanmış, tamamen Türkçe bir Android uygul
   yönlendirir; 15 saniye kod bulunamazsa ipucu verir.
 - Telefonda **Türkçe ses yoksa** bunu büyük yazıyla gösterir ve nasıl
   yükleneceğini yazar.
+- **Ayarlar ekranı:** konuşma hızı, yazı boyutu, renk teması (siyah üzerine
+  sarı / beyaz), erteleme süresi (5 / 10 / 15 dakika), titreşim ve
+  “Dokunarak dinle”.
+- İlk açılışta 5 adımlık **ilk kullanım rehberi**; her ekranda büyük
+  **“Yardım”** tuşu.
+- Hatırlatmaya **kişisel not** eklenebilir (“Notunuz: mavi kutudaki.”).
+- **Dokunarak dinle:** TalkBack kapalıyken bir tuşa bir kez dokununca tuşun
+  adını söyler, iki kez dokununca çalıştırır. TalkBack açıkken kendiliğinden
+  devre dışı kalır.
+- Başarıda iki kısa, uyarıda tek uzun **titreşim**.
 
 Tüm özelliklerin ayrıntılı listesi: **[OZELLIKLER.md](OZELLIKLER.md)**
 
@@ -70,15 +80,40 @@ flutter test      # birim testleri ve ekran/tuş testleri
 | **Kamerayı aç** | Kamera kapalıysa kamera alanında durur. Basınca kamera iznini ister (izin penceresi açılır) ve kamerayı açar. İzin daha önce verildiyse kamera açılışta kendiliğinden açılır ve bu tuş görünmez. |
 | **Hatırlatma kur** | Son okutulan ilaç için saat seçme ekranını açar. Hiç ilaç okutulmadıysa “Önce ilacın karekodunu okutun.” der. |
 | **Aldım** | İlacı aldığınızı kaydeder, o günün bekleyen tekrar hatırlatmalarını iptal eder. |
-| **Ertele** | Yalnızca bir bildirime dokunduğunuzda görünür; hatırlatmayı 10 dakika erteler. |
+| **Ertele** | Yalnızca bir bildirime dokunduğunuzda görünür; hatırlatmayı Ayarlar'da seçilen süre kadar (varsayılan 10 dakika) erteler. |
 | **Tekrar söyle** | Son söylenen cümleyi yeniden okur. |
 | **Sesli komut ver** | Mikrofonu açar ve bir komut dinler (aşağıdaki tabloya bakın). İlk basışta mikrofon izni istenir. |
 | **Hatırlatmalarım** | Kurulu hatırlatmaları okur ve ekranı listeye kaydırır. |
 | **Bugün ilacımı aldım mı?** | Bugünkü “aldım” kayıtlarını okur. |
 | **Feneri aç / kapat** | Telefonun ışığını açar / kapatır. |
+| **Yardım** | O ekrandaki tuşları ve yapılabilecekleri kısaca okur. Ayarlar'da, saat seçme ekranında, not ekranında ve Hatırlatmalarım bölümünde de vardır. |
+| **Ayarlar** | Ayarlar ekranını açar (aşağıda). |
 | **Sil** (listede) | Ekranda “Evet / Hayır” penceresiyle onay alıp hatırlatmayı siler. |
+| **Not ekle / Notu değiştir** (listede) | Hatırlatmanın notunu ekler, değiştirir ya da siler. |
 
 Her tuş TalkBack'te adıyla ve ne yaptığıyla okunur.
+
+**Dokunarak dinle** (varsayılan açık): TalkBack kapalıyken bir tuşa bir kez
+dokununca tuş çalışmaz, adını ve ne yaptığını söyler (“Hatırlatma kur. Son
+okutulan ilaç için saat seçip her gün hatırlatma kurar. Çalıştırmak için iki
+kez dokunun.”); aynı tuşa bir kez daha dokununca çalışır. TalkBack açıkken
+kendiliğinden devre dışı kalır. Ayarlar'dan kapatılabilir.
+
+### Ayarlar
+
+| Ayar | Seçenekler (kalın: varsayılan) |
+| --- | --- |
+| Konuşma hızı | Yavaş / **Normal** / Hızlı (seçince örnek cümle okunur) |
+| Yazı boyutu | **Büyük** / Çok büyük |
+| Renk teması | **Siyah üzerine beyaz** / Siyah üzerine sarı |
+| Erteleme süresi | 5 / **10** / 15 dakika (bildirim düğmesi “Ertele (15 dakika)” gibi süreyi yazar) |
+| Titreşim | **Açık** / Kapalı |
+| Dokunarak dinle | **Açık** / Kapalı |
+| Bip sesiyle yönlendirme | **Açık** / Kapalı |
+| Ekrana iki kez dokununca dinle | Açık / **Kapalı** |
+
+“İlk kullanım rehberini tekrar göster” tuşu rehberi yeniden açar. Ayarlar
+telefonda saklanır.
 
 Sık kullanılan tuşlar (**Hatırlatma kur, Aldım, Tekrar söyle**) durum
 yazısının hemen altında sabit durur; diğerleri altta kaydırılabilir alandadır.
@@ -87,8 +122,12 @@ kaydırılabilir alanın en üstüne geçer.
 
 ### İlk açılış
 
-1. Uygulama yalnızca **“İlaç Asistanı hazır.”** der. Soru sormaz, izin
-   istemez, mikrofonu açmaz.
+1. İlk açılışta **ilk kullanım rehberi** açılır: 5 kısa adım (İlaç okutma,
+   Hatırlatma kur, Aldım, Hatırlatmalarım, Yardım), her biri büyük yazıyla
+   gösterilir ve okunur. **İleri**, **Tekrar söyle** ve **Atla** tuşları
+   vardır. Bitince ya da atlanınca bir daha kendiliğinden açılmaz (Ayarlar'dan
+   tekrar açılabilir). Sonraki açılışlarda uygulama yalnızca **“İlaç
+   Asistanı hazır.”** der. Soru sormaz, izin istemez, mikrofonu açmaz.
 2. Kamera izni daha önce verildiyse kamera hemen açılır. Verilmediyse ekranın
    üstünde büyük bir **“Kamerayı aç”** düğmesi durur; basınca Android'in izin
    penceresi açılır (“Uygulamayı kullanırken izin ver”e dokunun).
@@ -101,7 +140,8 @@ kaydırılabilir alanın en üstüne geçer.
 
 1. “Kamerayı aç”a basın (kamera kapalıysa), ilaç kutusunu telefonun arka
    kamerasına yavaşça yaklaştırın.
-2. Kod okununca telefon **titrer** ve ilacın **adını** ve **son kullanma
+2. Kod okununca telefon **kısa titrer** (doğru ilaçsa ardından iki kısa,
+   tarihi geçmiş / yaklaşmış ya da yanlış kutuysa tek uzun titreşim) ve ilacın **adını** ve **son kullanma
    tarihini** söyler. Tarih geçmişse önce “Dikkat!” uyarısı gelir. Bundan
    sonra uygulama **soru sormaz** ve **mikrofonu açmaz**.
 3. Hatırlatma kurmak için **“Hatırlatma kur”** düğmesine basın. Saat seçme
@@ -112,6 +152,10 @@ kaydırılabilir alanın en üstüne geçer.
    - **Hazır saatler:** “Sabah 09:00”, “Öğle 12:00”, “Akşam 20:00”.
    - **Saat + / Saat –:** saati birer birer değiştirir (23'ten sonra 00).
    - **Dakika + / Dakika –:** dakikayı 5'er 5'er değiştirir.
+   - İsteğe bağlı **Not ekle:** kendi notunuzu klavyeyle yazın ya da “Notu
+     sesle söyle”ye basıp söyleyin. Not, hatırlatma okunurken ilacın adından
+     sonra olduğu gibi söylenir: “Saat 09:00. Coraspin 100 miligram alma
+     zamanı. Notunuz: mavi kutudaki.” Uygulama nota bir şey eklemez.
    - **Kaydet** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün 20:00'de
      size haber vereceğim.” **Vazgeç** (ya da telefonun geri tuşu) kurmadan
      döner.
@@ -123,10 +167,12 @@ kaydırılabilir alanın en üstüne geçer.
 
 ### Bildirim geldiğinde
 
-- Bildirimde **“Aldım”** ve **“Ertele (10 dakika)”** düğmeleri vardır.
+- Bildirimde **“Aldım”** ve **“Ertele (10 dakika)”** düğmeleri vardır
+  (süre Ayarlar'da seçilen erteleme süresidir).
 - “Aldım”a basılmazsa **10 ve 20 dakika sonra** tekrar hatırlatılır.
   “Aldım” denince o günün bekleyen tekrarları iptal edilir.
-- “Ertele” 10 dakika sonra yeniden hatırlatır.
+- “Ertele” seçilen süre kadar (varsayılan 10 dakika) sonra yeniden hatırlatır.
+- Hatırlatmanın notu varsa bildirimde ilacın adından sonra yazar.
 - Bildirime dokunursanız uygulama açılır, **“Saat 09:00. Coraspin 100
   miligram alma zamanı.”** der ve ekranda büyük **“Aldım”** ve **“Ertele”**
   düğmelerini gösterir. **Mikrofonu açmaz**; düğmeye basmanız beklenir.
@@ -225,6 +271,10 @@ herhangi bir yerine iki kez dokunmak “Sesli komut ver” gibi çalışır.
   diye okunur; seçili saat değişince TalkBack yeni saati duyurur.
 - TalkBack açılıp kapanınca uygulama konuşma yolunu kendisi değiştirir ama
   bunu sesli anlatmaz (kendiliğinden konuşmaz).
+- **“Dokunarak dinle”** TalkBack açıkken kendiliğinden devre dışı kalır;
+  tuşlar TalkBack'in kendi yöntemiyle (bir kez dokun: oku, iki kez dokun:
+  çalıştır) kullanılır. TalkBack açıkken uygulamanın konuşma hızı ayarı
+  yerine TalkBack'in kendi hızı geçerlidir.
 - “Ekrana iki kez dokununca dinle” ayarı açıkken bile, TalkBack açıksa
   ekranın her yerine iki kez dokunma çalışmaz (TalkBack bu hareketi kendisi
   kullanır). Bu durumda kamera alanına dokunup iki kez dokunabilir ya da
@@ -256,7 +306,8 @@ Ekran yukarıdan aşağıya dört bölümden oluşur:
 #### Renkler ve okunabilirlik
 
 Bütün renkler ve yazı boyutları tek bir dosyada, `lib/tema.dart` içinde
-toplanmıştır. Kurallar:
+toplanmıştır. İki renk teması vardır: **“Siyah üzerine beyaz”** (varsayılan)
+ve **“Siyah üzerine sarı”**; Ayarlar ekranından seçilir. Kurallar:
 
 - Yazı ile arka planı arasındaki kontrast **en az 7:1** (WCAG AAA),
   düğme ve çerçevelerin arka plana kontrastı **en az 3:1**.
@@ -266,49 +317,57 @@ toplanmıştır. Kurallar:
 - Yazılar **en az 22 punto**, düğmeler **en az 72 piksel** yüksekliğindedir.
   Düğme yazıları sığmazsa alt satıra geçer; telefonun yazı büyütme ayarı
   açıkken de ekran taşmaz (testlerde 1×, 1,5× ve 2× yazı boyutuyla
-  denetlenir).
+  denetlenir). Ayarlar'daki **“Çok büyük”** yazı boyutu yazıları ayrıca 1,3
+  kat büyütür; bu durumda da taşma olmadığı denetlenir.
 
-| Renk | Kod | Nerede |
-| --- | --- | --- |
-| Zemin | `#0F1419` | Ekranın arka planı (koyu antrasit) |
-| Kart | `#1B232C` | Durum kutusu, hatırlatma satırları, uyarı kutusu |
-| Yazı | `#FFFFFF` | Ana yazılar |
-| İkincil yazı | `#D5DEE7` | Açıklamalar |
-| Vurgu | `#8CD2FF` | Ana düğmelerin zemini, çerçeveler (açık mavi) |
-| Vurgu üstü yazı | `#06121C` | Ana düğmelerin yazısı ve simgesi |
-| Uyarı | `#FFCF5C` | Uyarı ve başlıklar (amber) |
-| Pasif çerçeve | `#8A98A6` | Kullanılamayan düğmenin çerçevesi |
-| Kamera zemini | `#000000` | Kamera kapalıyken kamera alanı |
+| Renk | Siyah üzerine beyaz (varsayılan) | Siyah üzerine sarı | Nerede |
+| --- | --- | --- | --- |
+| Zemin | `#000000` | `#000000` | Ekranın arka planı |
+| Kart | `#1B232C` | `#161616` | Durum kutusu, hatırlatma satırları, uyarı kutusu |
+| Yazı | `#FFFFFF` | `#FFE14D` | Ana yazılar |
+| İkincil yazı | `#D5DEE7` | `#FFF0A8` | Açıklamalar |
+| Vurgu | `#8CD2FF` | `#FFD60A` | Ana düğmelerin zemini, çerçeveler |
+| Vurgu üstü yazı | `#06121C` | `#000000` | Ana düğmelerin yazısı ve simgesi |
+| Uyarı | `#FFCF5C` | `#FFFFFF` | Uyarı ve başlıklar |
+| Pasif çerçeve | `#8A98A6` | `#9A9A9A` | Kullanılamayan düğmenin çerçevesi |
+| Kamera zemini | `#000000` | `#000000` | Kamera kapalıyken kamera alanı |
 
 Kullanılan renk çiftlerinin kontrast oranları (WCAG formülüyle hesaplandı;
-`test/tema_test.dart` her çifti otomatik olarak denetler):
+`test/tema_test.dart` ve `test/yeni_ozellikler_test.dart` iki temanın her
+çiftini otomatik olarak denetler):
 
-| Renk çifti | Ön plan | Arka plan | Oran | Gereken |
-| --- | --- | --- | --- | --- |
-| Yazı / zemin | `#FFFFFF` | `#0F1419` | **18.51:1** | 7:1 |
-| İkincil yazı / zemin | `#D5DEE7` | `#0F1419` | **13.60:1** | 7:1 |
-| Yazı / kart | `#FFFFFF` | `#1B232C` | **15.87:1** | 7:1 |
-| İkincil yazı / kart (kullanılamayan düğme yazısı da) | `#D5DEE7` | `#1B232C` | **11.66:1** | 7:1 |
-| Ana düğme yazısı / ana düğme | `#06121C` | `#8CD2FF` | **11.50:1** | 7:1 |
-| Uyarı yazısı / zemin | `#FFCF5C` | `#0F1419` | **12.63:1** | 7:1 |
-| Uyarı yazısı / kart | `#FFCF5C` | `#1B232C` | **10.83:1** | 7:1 |
-| Yazı / kamera alanı | `#FFFFFF` | `#000000` | **21.00:1** | 7:1 |
-| Ana düğme / zemin | `#8CD2FF` | `#0F1419` | **11.26:1** | 3:1 |
-| Çerçeve / kart | `#8CD2FF` | `#1B232C` | **9.66:1** | 3:1 |
-| Pasif düğme çerçevesi / zemin | `#8A98A6` | `#0F1419` | **6.28:1** | 3:1 |
+| Renk çifti | Siyah üzerine beyaz | Siyah üzerine sarı | Gereken |
+| --- | --- | --- | --- |
+| Yazı / zemin | `#FFFFFF` / `#000000` **21.00:1** | `#FFE14D` / `#000000` **16.13:1** | 7:1 |
+| İkincil yazı / zemin | `#D5DEE7` / `#000000` **15.43:1** | `#FFF0A8` / `#000000` **18.28:1** | 7:1 |
+| Yazı / kart | `#FFFFFF` / `#1B232C` **15.87:1** | `#FFE14D` / `#161616` **13.90:1** | 7:1 |
+| İkincil yazı / kart (kullanılamayan düğme yazısı da) | `#D5DEE7` / `#1B232C` **11.66:1** | `#FFF0A8` / `#161616` **15.75:1** | 7:1 |
+| Ana düğme yazısı / ana düğme | `#06121C` / `#8CD2FF` **11.50:1** | `#000000` / `#FFD60A` **14.88:1** | 7:1 |
+| Uyarı yazısı / zemin | `#FFCF5C` / `#000000` **14.33:1** | `#FFFFFF` / `#000000` **21.00:1** | 7:1 |
+| Uyarı yazısı / kart | `#FFCF5C` / `#1B232C` **10.83:1** | `#FFFFFF` / `#161616` **18.10:1** | 7:1 |
+| Yazı / kamera alanı | `#FFFFFF` / `#000000` **21.00:1** | `#FFE14D` / `#000000` **16.13:1** | 7:1 |
+| Ana düğme / zemin | `#8CD2FF` / `#000000` **12.78:1** | `#FFD60A` / `#000000` **14.88:1** | 3:1 |
+| Çerçeve / kart | `#8CD2FF` / `#1B232C` **9.66:1** | `#FFD60A` / `#161616` **12.82:1** | 3:1 |
+| Pasif düğme çerçevesi / zemin | `#8A98A6` / `#000000` **7.12:1** | `#9A9A9A` / `#000000` **7.46:1** | 3:1 |
 
 ## Kod ne yapıyor? (basitçe)
 
 | Dosya | Ne işe yarar |
 | --- | --- |
-| `lib/tema.dart` | Bütün renkler, yazı boyutları, tema ve kontrast oranı hesabı. |
+| `lib/tema.dart` | İki renk teması, yazı boyutları, tema ve kontrast oranı hesabı. |
 | `lib/main.dart` | Ana ekran ve tuşlar: izinler, karekod okuma, hatırlatma kurma, silme, aldım/ertele, sesli komutlar. |
 | `lib/saat_secici.dart` | Hatırlatma saatini tuşlarla seçme ekranı (hazır saatler, + / –, Kaydet). |
-| `lib/dugmeler.dart` | Büyük düğme, simgeli yazı ve açık/kapalı ayar bileşenleri. |
+| `lib/dugmeler.dart` | Büyük düğme, seçenek düğmesi, Yardım tuşu, simgeli yazı ve açık/kapalı ayar bileşenleri. |
 | `lib/ses.dart` | Dinleme (`speech_to_text`, `tr_TR`) ve Türkçe ses kontrolü. Konuşmayı `Duyurucu` üzerinden yapar; konuşurken mikrofonu açmaz. |
 | `lib/duyurucu.dart` | **Tek karar noktası:** TalkBack açıksa duyuruyu TalkBack'e (`SemanticsService`), kapalıysa `flutter_tts`'e verir. |
 | `lib/bip.dart` | Bip aralığını kodun konumuna ve büyüklüğüne göre hesaplar; 15 saniye ipucu zamanlaması. |
-| `lib/ayarlar.dart` | Bip ve “ekrana iki kez dokununca dinle” ayarlarını saklar. |
+| `lib/ayarlar.dart` | Bütün ayarları saklar (`AyarlarModeli`): konuşma hızı, yazı boyutu, renk teması, erteleme süresi, titreşim, dokunarak dinle, rehber, bip, iki kez dokunma. |
+| `lib/ayarlar_sayfasi.dart` | Ayarlar ekranı. |
+| `lib/rehber.dart` | İlk kullanım rehberi ekranı. |
+| `lib/yardim.dart` | Yardım tuşlarının ve rehber adımlarının metinleri. |
+| `lib/not_sayfasi.dart` | Hatırlatmaya not ekleme ekranı (klavye ya da “Notu sesle söyle”). |
+| `lib/titresim.dart` | Titreşim desenleri (kod okundu, başarı, uyarı) ve titreşim ayarına uyma. |
+| `lib/dokunarak_dinle.dart` | “Dokunarak dinle”: tek dokunuşta tuşun adını söyleme, ikinci dokunuşta çalıştırma; TalkBack açıkken devre dışı. |
 | `lib/cihaz.dart` + `MainActivity.kt` | Android'e özel: bip sesini çalar (`ToneGenerator`), ses ayarlarını açar. |
 | `lib/saat_ayristir.dart` | Söylenen cümleden saati bulan saf Dart fonksiyonu (`saatiAyikla`). |
 | `lib/komutlar.dart` | Cümleden komutu (“feneri aç”, “aldım”…) ve evet/hayır cevabını anlayan kod. |
@@ -322,7 +381,7 @@ Kullanılan renk çiftlerinin kontrast oranları (WCAG formülüyle hesaplandı;
 | `lib/turkce.dart` | Türkçe küçük harf, kelimelere bölme, “09:00'da / 20:00'de” ekleri. |
 | `assets/ilaclar.tsv` | ~18 bin ilacın barkodu ve adı (TİTCK listesinden). |
 | `tool/ilac_listesi_guncelle.py` | İlaç listesini güncellemek için betik. |
-| `test/` | Birim testleri; `test/ekran_test.dart` ekran düzenini, yazı büyütmeyi, tuşları ve uygulamanın kendiliğinden soru sormadığını / mikrofonu açmadığını, `test/tema_test.dart` renk kontrastlarını denetler. |
+| `test/` | Birim testleri; `test/ekran_test.dart` ekran düzenini, yazı büyütmeyi, tuşları ve uygulamanın kendiliğinden soru sormadığını / mikrofonu açmadığını, `test/tema_test.dart` renk kontrastlarını, `test/yeni_ozellikler_test.dart` ayarları, titreşim desenlerini, dokunarak dinleyi ve notları denetler. `test/senaryolar/` uçtan uca senaryolar (a–l) ve konuşma dökümleri; sonuçlar `TEST_RAPORU.md`'de. |
 
 ### Saat nasıl anlaşılıyor?
 

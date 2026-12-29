@@ -3,7 +3,9 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'dokunarak_dinle.dart';
 import 'tema.dart';
+import 'yardim.dart';
 
 /// Simge ve yazı yan yana. Yazı sığmazsa alt satıra kayar, taşmaz.
 class SimgeliYazi extends StatelessWidget {
@@ -11,14 +13,16 @@ class SimgeliYazi extends StatelessWidget {
     super.key,
     required this.simge,
     required this.yazi,
-    this.renk = Renkler.yazi,
+    this.renk,
     this.boyut = YaziBoyutu.buyuk,
     this.hizala = true,
   });
 
   final IconData simge;
   final String yazi;
-  final Color renk;
+
+  /// Verilmezse temanın yazı rengi.
+  final Color? renk;
   final double boyut;
 
   /// true ise ortalanır.
@@ -26,6 +30,7 @@ class SimgeliYazi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final renk = this.renk ?? Renkler.yazi;
     return Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: hizala
@@ -100,15 +105,22 @@ class BuyukDugme extends StatelessWidget {
           )
         : SimgeliYazi(simge: simge, yazi: gorunenYazi, renk: yaziRengi);
     final anlam = this.anlam;
+    // "Dokunarak dinle" açıksa ilk dokunuş tuşun adını söyler.
+    final eylem = dokunmaSar(
+      context,
+      ad: anlam ?? yazi,
+      aciklama: ipucu,
+      eylem: onPressed,
+    );
     return Semantics(
       label: anlam == null ? null : (etkin ? anlam : '$anlam (kullanılamıyor)'),
       excludeSemantics: anlam != null,
       button: true,
       enabled: etkin,
-      onTap: anlam == null ? null : onPressed,
+      onTap: anlam == null ? null : eylem,
       hint: ipucu,
       child: ElevatedButton(
-        onPressed: onPressed,
+        onPressed: eylem,
         style: ElevatedButton.styleFrom(
           minimumSize: const Size.fromHeight(enKucukDugmeYuksekligi),
           padding: kompakt
@@ -150,6 +162,12 @@ class AyarAnahtari extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final degistir = dokunmaSar(
+      context,
+      ad: baslik,
+      aciklama: '${acik ? 'Şu an açık' : 'Şu an kapalı'}. $aciklama',
+      eylem: () => onChanged(!acik),
+    )!;
     return Container(
       decoration: BoxDecoration(
         color: Renkler.yuzey,
@@ -158,7 +176,7 @@ class AyarAnahtari extends StatelessWidget {
       ),
       child: MergeSemantics(
         child: InkWell(
-          onTap: () => onChanged(!acik),
+          onTap: degistir,
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               minHeight: enKucukDugmeYuksekligi,
@@ -173,7 +191,7 @@ class AyarAnahtari extends StatelessWidget {
                       children: [
                         Text(
                           baslik,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: YaziBoyutu.buyuk,
                             fontWeight: FontWeight.bold,
                             color: Renkler.yazi,
@@ -183,7 +201,7 @@ class AyarAnahtari extends StatelessWidget {
                         ExcludeSemantics(
                           child: Text(
                             acik ? 'Şu an: Açık' : 'Şu an: Kapalı',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: YaziBoyutu.normal,
                               fontWeight: FontWeight.bold,
                               color: Renkler.uyari,
@@ -193,7 +211,7 @@ class AyarAnahtari extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           aciklama,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: YaziBoyutu.normal,
                             color: Renkler.ikincilYazi,
                           ),
@@ -202,11 +220,141 @@ class AyarAnahtari extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Switch(value: acik, onChanged: onChanged),
+                  Switch(value: acik, onChanged: (_) => degistir()),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Birkaç seçenekten biri (ör. konuşma hızı: Yavaş / Normal / Hızlı).
+/// Seçili olan yalnızca renkle değil "Seçili" yazısı ve simgesiyle de
+/// belirtilir; TalkBack "seçili" diye okur.
+class SecenekDugmesi extends StatelessWidget {
+  const SecenekDugmesi({
+    super.key,
+    required this.yazi,
+    required this.ipucu,
+    required this.secili,
+    required this.onPressed,
+  });
+
+  final String yazi;
+  final String ipucu;
+  final bool secili;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final eylem = dokunmaSar(
+      context,
+      ad: secili ? '$yazi, seçili' : yazi,
+      aciklama: ipucu,
+      eylem: onPressed,
+    );
+    final yaziRengi = secili ? Renkler.vurguUstuYazi : Renkler.yazi;
+    return Semantics(
+      button: true,
+      selected: secili,
+      inMutuallyExclusiveGroup: true,
+      label: secili ? '$yazi, seçili' : yazi,
+      hint: ipucu,
+      excludeSemantics: true,
+      onTap: eylem,
+      child: ElevatedButton(
+        onPressed: eylem,
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size.fromHeight(enKucukDugmeYuksekligi),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          backgroundColor: secili ? Renkler.vurgu : Renkler.yuzey,
+          foregroundColor: yaziRengi,
+          side: BorderSide(color: Renkler.vurgu, width: 3),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        child: SimgeliYazi(
+          simge: secili ? Icons.radio_button_checked : Icons.radio_button_off,
+          yazi: secili ? '$yazi (seçili)' : yazi,
+          renk: yaziRengi,
+        ),
+      ),
+    );
+  }
+}
+
+/// Uygulama çubuğundaki geri tuşu; "Dokunarak dinle" kuralına uyar.
+class GeriTusu extends StatelessWidget {
+  const GeriTusu({super.key, this.ipucu = 'Önceki ekrana döner'});
+
+  final String ipucu;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      icon: const Icon(Icons.arrow_back),
+      iconSize: 32,
+      tooltip: 'Geri',
+      onPressed: dokunmaSar(
+        context,
+        ad: 'Geri',
+        aciklama: ipucu,
+        eylem: () => Navigator.maybePop(context),
+      ),
+    );
+  }
+}
+
+/// Bölüm başlığı (TalkBack'te başlık olarak okunur).
+class BolumBasligi extends StatelessWidget {
+  const BolumBasligi(this.yazi, {super.key});
+
+  final String yazi;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Text(
+        yazi,
+        style: TextStyle(
+          fontSize: YaziBoyutu.baslik,
+          fontWeight: FontWeight.bold,
+          color: Renkler.uyari,
+        ),
+      ),
+    );
+  }
+}
+
+/// Bulunduğu ekranın tuşlarını ve yapılabilecekleri kısaca okuyan büyük
+/// "Yardım" tuşu.
+class YardimDugmesi extends StatelessWidget {
+  const YardimDugmesi({
+    super.key,
+    required this.ekran,
+    required this.soyle,
+    this.yazi = 'Yardım',
+  });
+
+  final YardimEkrani ekran;
+  final Future<void> Function(String metin) soyle;
+  final String yazi;
+
+  @override
+  Widget build(BuildContext context) {
+    return BuyukDugme(
+      yazi: yazi,
+      ipucu: 'Bu ekrandaki tuşları ve yapılabilecekleri anlatır',
+      simge: Icons.help,
+      onPressed: () => soyle(
+        yardimMetni(
+          ekran,
+          dokunarakDinle: DokunarakDinleKapsami.oku(context)?.etkin ?? false,
         ),
       ),
     );

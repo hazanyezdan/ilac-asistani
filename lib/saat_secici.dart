@@ -8,9 +8,11 @@ library;
 import 'package:flutter/material.dart';
 
 import 'dugmeler.dart';
+import 'not_sayfasi.dart';
 import 'saat_ayristir.dart';
 import 'tema.dart';
 import 'turkce.dart';
+import 'yardim.dart';
 
 /// Saat seçiminin ekrandan bağımsız mantığı (testlerde de kullanılır).
 class SaatSecimi {
@@ -62,13 +64,17 @@ class SaatSecimi {
   SaatBilgisi get bilgi => SaatBilgisi(saat, dakika, donemBelirtildi: true);
 }
 
-/// Saat seçme ekranı. "Kaydet"e basılınca seçilen saati, "Vazgeç"e ya da
-/// geri tuşuna basılınca `null` döner.
+/// Saat seçme ekranının sonucu: seçilen saat ve isteğe bağlı not.
+typedef HatirlatmaSecimi = ({SaatBilgisi saat, String? not});
+
+/// Saat seçme ekranı. "Kaydet"e basılınca seçilen saati (ve eklendiyse
+/// notu), "Vazgeç"e ya da geri tuşuna basılınca `null` döner.
 class SaatSeciciSayfasi extends StatefulWidget {
   const SaatSeciciSayfasi({
     super.key,
     required this.ilacAdi,
     required this.soyle,
+    this.dinle,
     this.baslangic,
   });
 
@@ -77,6 +83,9 @@ class SaatSeciciSayfasi extends StatefulWidget {
 
   /// Seçilen saati sesli okumak için.
   final Future<void> Function(String metin) soyle;
+
+  /// "Notu sesle söyle" için dinleme. Verilmezse not yalnızca yazılır.
+  final Future<String?> Function()? dinle;
 
   final SaatBilgisi? baslangic;
 
@@ -89,6 +98,35 @@ class _SaatSeciciSayfasiState extends State<SaatSeciciSayfasi> {
     saat: widget.baslangic?.saat ?? 9,
     dakika: widget.baslangic?.dakika ?? 0,
   );
+
+  /// İsteğe bağlı not ("mavi kutudaki").
+  String? _not;
+
+  Future<void> _notEkle() async {
+    final sonuc = await Navigator.of(context).push<NotSonucu>(
+      MaterialPageRoute(
+        builder: (_) => NotSayfasi(
+          soyle: widget.soyle,
+          dinle: widget.dinle ?? () async => null,
+          ilacAdi: widget.ilacAdi,
+          baslangic: _not,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (sonuc == null || !sonuc.kaydedildi) {
+      await widget.soyle(
+        'Not değişmedi. Seçili saat: ${_secim.okunacakMetin}.',
+      );
+      return;
+    }
+    setState(() => _not = sonuc.not);
+    await widget.soyle(
+      sonuc.not == null
+          ? 'Not kaldırıldı. Kaydetmek için Kaydet tuşuna basın.'
+          : 'Not eklendi: ${sonuc.not}. Kaydetmek için Kaydet tuşuna basın.',
+    );
+  }
 
   @override
   void initState() {
@@ -109,7 +147,10 @@ class _SaatSeciciSayfasiState extends State<SaatSeciciSayfasi> {
   Widget build(BuildContext context) {
     final ad = widget.ilacAdi;
     return Scaffold(
-      appBar: AppBar(title: const Text('Hatırlatma saati')),
+      appBar: AppBar(
+        leading: const GeriTusu(ipucu: 'Hatırlatma kurmadan geri döner'),
+        title: const Text('Hatırlatma saati'),
+      ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,7 +167,7 @@ class _SaatSeciciSayfasiState extends State<SaatSeciciSayfasi> {
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: YaziBoyutu.normal,
                         fontWeight: FontWeight.bold,
                         color: Renkler.yazi,
@@ -134,6 +175,21 @@ class _SaatSeciciSayfasiState extends State<SaatSeciciSayfasi> {
                     ),
                   const SizedBox(height: 8),
                   _saatGostergesi(),
+                  if (_not != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Not: $_not',
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: YaziBoyutu.normal,
+                          fontWeight: FontWeight.bold,
+                          color: Renkler.uyari,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -148,8 +204,18 @@ class _SaatSeciciSayfasiState extends State<SaatSeciciSayfasi> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        YardimDugmesi(ekran: YardimEkrani.hatirlatmaKur, soyle: widget.soyle),
+        const SizedBox(height: 12),
+        BuyukDugme(
+          yazi: _not == null ? 'Not ekle' : 'Notu değiştir',
+          ipucu:
+              'İsteğe bağlı. Hatırlatmayla birlikte okunacak kendi notunuzu '
+              'ekler',
+          simge: Icons.edit_note,
+          onPressed: _notEkle,
+        ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Hazır saatler',
           style: TextStyle(
             fontSize: YaziBoyutu.baslik,
@@ -168,7 +234,7 @@ class _SaatSeciciSayfasiState extends State<SaatSeciciSayfasi> {
           const SizedBox(height: 12),
         ],
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Saati değiştir',
           style: TextStyle(
             fontSize: YaziBoyutu.baslik,
@@ -199,7 +265,10 @@ class _SaatSeciciSayfasiState extends State<SaatSeciciSayfasi> {
           yazi: 'Kaydet',
           ipucu: 'Seçili saat için her gün hatırlatma kurar',
           simge: Icons.check_circle,
-          onPressed: () => Navigator.pop(context, _secim.bilgi),
+          onPressed: () => Navigator.pop<HatirlatmaSecimi>(context, (
+            saat: _secim.bilgi,
+            not: _not,
+          )),
         ),
         const SizedBox(height: 12),
         BuyukDugme(
@@ -232,7 +301,7 @@ class _SaatSeciciSayfasiState extends State<SaatSeciciSayfasi> {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   _secim.yazi,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 64,
                     fontWeight: FontWeight.bold,
                     color: Renkler.yazi,
@@ -241,7 +310,7 @@ class _SaatSeciciSayfasiState extends State<SaatSeciciSayfasi> {
               ),
               Text(
                 _secim.bolum,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: YaziBoyutu.baslik,
                   fontWeight: FontWeight.bold,
                   color: Renkler.uyari,

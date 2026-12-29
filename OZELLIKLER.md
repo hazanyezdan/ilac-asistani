@@ -21,7 +21,8 @@ açmaz**. Her şey ekrandaki büyük tuşlarla yapılabilir; mikrofon yalnızca
 
 | Ne olur | Ayrıntı |
 | --- | --- |
-| Kısa açılış | Yalnızca **“İlaç Asistanı hazır.”** der. Soru sormaz, izin istemez, mikrofonu açmaz. |
+| İlk açılışta rehber | Uygulama ilk kez açılınca **ilk kullanım rehberi** açılır (bölüm 16). Bitince ya da atlanınca bir daha kendiliğinden açılmaz. |
+| Kısa açılış | Sonraki açılışlarda yalnızca **“İlaç Asistanı hazır.”** der. Soru sormaz, izin istemez, mikrofonu açmaz. |
 | Kamera | İzin daha önce verildiyse kamera hemen açılır. Verilmediyse ekranın üstünde büyük **“Kamerayı aç”** düğmesi durur; basınca Android'in izin penceresi açılır. Kamera izni sesle (“evet / hayır”) sorulmaz. |
 | Mikrofon | İzin ancak **“Sesli komut ver”** düğmesine ilk basışta istenir; izin verilince hemen dinlemeye geçer. |
 | İzin verilmezse yol gösterir | Telefonun Ayarlar > Uygulamalar > İlaç Asistanı > İzinler bölümünden nasıl açılacağını söyler. Kamera izni kalıcı olarak reddedilmişse ayarları kendisi açar. |
@@ -188,9 +189,13 @@ kapalıdır. Konuşmayı kesmek için “Sesli komut ver” düğmesine basılı
    - **Dakika – / Dakika +:** dakikayı 5'er azaltır / artırır.
    - Her değişiklikte yeni saat sesli okunur (“Akşam 21:05”). TalkBack'te
      düğmeler “Saati bir artır”, “Dakikayı 5 azalt” diye okunur.
-4. **“Kaydet”** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün 20:00'de
-   size haber vereceğim.” **“Vazgeç”** ya da geri tuşu: “Hatırlatma
-   kurulmadı.”
+4. İsteğe bağlı **“Not ekle”**: kendi notunuzu (ör. “mavi kutudaki”) klavyeyle
+   yazabilir ya da **“Notu sesle söyle”** tuşuyla söyleyebilirsiniz (mikrofon
+   yalnızca bu tuşla açılır). Not en fazla 200 harftir; uygulama nota bir şey
+   eklemez, değiştirmez.
+5. **“Kaydet”** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün 20:00'de
+   size haber vereceğim.” (Not varsa sonuna “Notunuz: mavi kutudaki.”)
+   **“Vazgeç”** ya da geri tuşu: “Hatırlatma kurulmadı.”
 
 ### Sesle (isteğe bağlı)
 “Sesli komut ver”e basıp **“her gün saat dokuzda hatırlat”** deyin.
@@ -236,13 +241,15 @@ Aynı ilaç için aynı saatte ikinci hatırlatma kurulmaz.
 - Her hatırlatma için **her gün aynı saatte** bildirim gelir (telefonun
   saatine göre; telefon Türkiye saatindeyse Europe/Istanbul).
 - Bildirim ilaç adıyla konuşur: **“Saat 09:00. Coraspin 100 miligram alma
-  zamanı.”**
+  zamanı.”** Hatırlatmanın notu varsa ilacın adından sonra olduğu gibi
+  eklenir: “… alma zamanı. Notunuz: mavi kutudaki.”
 - Bildirimde iki düğme vardır: **“Aldım”** ve **“Ertele (10 dakika)”**.
-  Uygulama kapalıyken de çalışırlar.
+  Düğmedeki süre Ayarlar'da seçilen erteleme süresidir (5, 10 ya da 15
+  dakika). Uygulama kapalıyken de çalışırlar.
 - **“Aldım” denmezse** 10 ve 20 dakika sonra tekrar hatırlatılır.
 - **“Aldım”** denince o günün bekleyen tekrarları iptal edilir. Saatten en
   fazla 1 saat önce “aldım” denirse o günün bildirimi de gelmez.
-- **“Ertele”** 10 dakika sonra yeniden hatırlatır; o günün diğer tekrarları
+- **“Ertele”** seçilen süre kadar (varsayılan 10 dakika) sonra yeniden hatırlatır; o günün diğer tekrarları
   üst üste binmesin diye iptal edilir.
 - Bildirime dokununca uygulama açılır, hatırlatmayı söyler (“Saat 09:00.
   Coraspin 100 miligram alma zamanı. Aldıysanız Aldım, ertelemek için
@@ -323,8 +330,13 @@ karşılaştırıp her ilaç için söyler:
 - **“aldım”** kayıtları da saklanır (en son 500 kayıt).
 - Ekranın altındaki **“Hatırlatmalarım”** listesi büyük yazıyla durur ve
   ilacın uzun adı yerine kısa adını gösterir (“09:00  Coraspin 100
-  miligram”); her satırda büyük bir **“Sil”** düğmesi vardır. TalkBack satırı “Her gün sabah
-  saat 09:00, Coraspin 100 miligram” diye okur.
+  miligram”); her satırda büyük bir **“Sil”** ve **“Not ekle / Notu
+  değiştir”** düğmesi vardır. Not varsa satırda “Not: mavi kutudaki” yazar.
+  TalkBack satırı “Her gün sabah saat 09:00, Coraspin 100 miligram. Notunuz:
+  mavi kutudaki.” diye okur. Listenin başındaki **“Hatırlatmalarım
+  yardımı”** tuşu bu bölümü anlatır.
+- Ajanda okunurken not da söylenir: “Sabah 09:00'da Coraspin 100 miligram.
+  Notunuz: mavi kutudaki.”
 
 ---
 
@@ -342,7 +354,8 @@ karşılaştırıp her ilaç için söyler:
   kullanılır.
 - TalkBack açıkken mikrofon, TalkBack'in sesi karışmasın diye kısa bir
   beklemeden sonra açılır.
-- Ekran: koyu antrasit zemin, beyaz yazı, açık mavi büyük düğmeler. Bütün
+- Ekran: siyah zemin, beyaz yazı, açık mavi büyük düğmeler (varsayılan tema
+  “Siyah üzerine beyaz”). Ayarlar'dan “Siyah üzerine sarı” seçilebilir. Bütün
   renkler `lib/tema.dart` dosyasında toplanmıştır. Yazı/zemin kontrastı en
   az 7:1, düğme ve çerçeve kontrastı en az 3:1'dir (oranların tablosu
   README'de). Yazılar en az 22 punto, düğmeler en az 72 piksel
@@ -369,12 +382,15 @@ karşılaştırıp her ilaç için söyler:
 | **Kamerayı aç** | (Kamera kapalıyken kamera alanında) Kamera iznini ister ve kamerayı açar |
 | **Hatırlatma kur** | Son okutulan ilaç için saat seçme ekranını açar |
 | **Aldım** | İlacı aldığınızı kaydeder |
-| **Ertele** | (Bildirime dokununca görünür) 10 dakika sonra yeniden hatırlatır |
+| **Ertele** | (Bildirime dokununca görünür) Seçilen süre (varsayılan 10 dakika) sonra yeniden hatırlatır |
 | **Tekrar söyle** | Son söylenen bilgiyi tekrar söyler |
 | **Sesli komut ver** | Mikrofonu açar ve bir komut dinler (mikrofon yalnızca bununla açılır) |
 | **Hatırlatmalarım** | Hatırlatmaları okur ve ekranı listeye kaydırır |
 | **Bugün ilacımı aldım mı?** | Bugünkü “aldım” kayıtlarını okur |
 | **Feneri aç / Feneri kapat** | Telefonun ışığını açar / kapatır |
+| **Yardım** | O ekrandaki tuşları ve yapılabilecekleri kısaca okur |
+| **Ayarlar** | Ayarlar ekranını açar (bölüm 16) |
+| Not ekle / Notu değiştir (her hatırlatmada) | Hatırlatmanın notunu ekler, değiştirir ya da siler |
 | Bip sesiyle yönlendirme (anahtar) | Bip yönlendirmesini açar / kapatır |
 | Ekrana iki kez dokununca dinle (anahtar) | Varsayılan kapalı; açılırsa ekrana iki kez dokunmak dinlemeyi başlatır |
 | Ses ayarlarını aç | (Türkçe ses yoksa görünür) Metin okuma ayarlarını açar |
@@ -385,8 +401,75 @@ durum yazısının altında sabit durur; diğerleri altta kaydırılabilir aland
 Yazı boyutu çok büyükse ya da ekran küçükse sık kullanılanlar kaydırılabilir
 alanın en üstüne geçer.
 
-Saat seçme ekranındaki düğmeler: Sabah 09:00, Öğle 12:00, Akşam 20:00,
-Saat – / Saat +, Dakika – / Dakika +, Kaydet, Vazgeç.
+Saat seçme ekranındaki düğmeler: Yardım, Not ekle, Sabah 09:00, Öğle 12:00,
+Akşam 20:00, Saat – / Saat +, Dakika – / Dakika +, Kaydet, Vazgeç.
+
+---
+
+## 16. Ayarlar, rehber, yardım, titreşim ve dokunarak dinle
+
+### Ayarlar ekranı
+Ana ekrandaki büyük **“Ayarlar”** tuşuyla açılır. Bütün seçenekler büyük
+tuşlardır, TalkBack'te seçili olan “seçili” diye okunur. Ayarlar telefonda
+saklanır; uygulama kapanıp açılınca korunur.
+
+| Ayar | Seçenekler | Ne yapar |
+| --- | --- | --- |
+| Konuşma hızı | Yavaş / **Normal** / Hızlı | Seçince o hızda örnek cümle söyler (“Konuşma hızı: Yavaş. Bu cümleyi yavaş hızda okuyorum.”). Uygulamanın bütün konuşmalarına uygulanır. TalkBack açıkken TalkBack kendi hızıyla okur. |
+| Yazı boyutu | **Büyük** / Çok büyük | Çok büyük, yazıları 1,3 kat büyütür (telefonun kendi yazı boyutunun üzerine). Hiçbir yazı taşmaz ya da kesilmez; ekranlar kaydırılabilir. |
+| Renk teması | **Siyah üzerine beyaz** / Siyah üzerine sarı | İkisinde de yazı/zemin kontrastı en az 7:1. |
+| Erteleme süresi | 5 / **10** / 15 dakika | Uygulamadaki ve bildirimdeki “Ertele” bu süreyi kullanır; bildirim düğmesi “Ertele (15 dakika)” gibi süreyi yazar. |
+| Titreşim | **Açık** / Kapalı | Kapalıyken uygulama hiç titreşmez. |
+| Dokunarak dinle | **Açık** / Kapalı | Aşağıda. |
+| Bip sesiyle yönlendirme | **Açık** / Kapalı | Bölüm 5. |
+| Ekrana iki kez dokununca dinle | Açık / **Kapalı** | Bölüm 6. |
+
+En altta **“İlk kullanım rehberini tekrar göster”**, **“Yardım”** ve **“Geri
+dön”** tuşları vardır. (Kalın yazılanlar varsayılandır.)
+
+### İlk kullanım rehberi
+İlk açılışta beş kısa adım: **İlaç okutma, Hatırlatma kur, Aldım,
+Hatırlatmalarım, Yardım.** Her adım büyük yazıyla gösterilir ve okunur
+(“Adım 1, toplam 5. İlaç okutma. …”). Tuşlar: **İleri** (son adımda
+**Bitir**), **Tekrar söyle**, **Atla**. Bitince “Rehber bitti. İlaç Asistanı
+hazır.”, atlanınca “Rehber kapatıldı. … Rehberi Ayarlar ekranından tekrar
+açabilirsiniz.” der. Bir daha kendiliğinden açılmaz. Uygulama ilk kez bir
+bildirimle açılırsa önce hatırlatma okunur, rehber bir sonraki açılışa kalır.
+Rehber soru sormaz, mikrofonu açmaz.
+
+### Yardım tuşu
+Ana ekranda, Ayarlar'da, saat seçme ekranında, not ekranında ve
+Hatırlatmalarım bölümünde büyük bir **“Yardım”** tuşu vardır. O ekrandaki
+tuşları ve yapılabilecekleri kısaca okur. (Sesli “yardım” komutu da
+çalışmaya devam eder.)
+
+### Titreşim desenleri
+Desenler tek bir dosyadadır (`lib/titresim.dart`):
+
+| Durum | Titreşim |
+| --- | --- |
+| Kod okundu | Tek kısa (eskisi gibi) |
+| Başarılı işlem: hatırlatma kaydedildi, “Aldım” kaydedildi, doğru ilaç | İki kısa |
+| Uyarı: tarihi geçmiş, yanlış kutu, son kullanma tarihi yaklaşıyor, anlaşılamadı | Tek uzun |
+
+Kod okununca önce kısa titreşim, ardından (varsa) sonucun deseni gelir.
+Titreşim Ayarlar'da kapalıysa hiç titreşmez.
+
+### Dokunarak dinle
+Varsayılan olarak açıktır. **TalkBack kapalıyken** bir tuşa **bir kez**
+dokununca tuş çalışmaz; adını ve ne yaptığını söyler: “Hatırlatma kur. Son
+okutulan ilaç için saat seçip her gün hatırlatma kurar. Çalıştırmak için iki
+kez dokunun.” Aynı tuşa **bir daha** dokununca (12 saniye içinde) çalışır.
+Yeni bir tuşa dokununca önceki konuşma kesilir. Bütün ekranlardaki bütün
+tuşlara uygulanır (Evet/Hayır onayı dahil).
+
+- **TalkBack açıkken** bu mod kendiliğinden devre dışıdır; tuşlar TalkBack'in
+  kendi yöntemiyle çalışır. TalkBack açılıp kapanınca uygulama bunu fark eder.
+- Ayarlar'dan kapatılınca tuşlar tek dokunuşla çalışır.
+- Mod açıkken ekranın boş yerine iki kez dokunmak dinlemeyi başlatmaz (iki kez
+  dokunma tuşlar için kullanılır).
+- Not ekranındaki yazı kutusuna dokununca klavye açılır (bu mod yazı kutusuna
+  uygulanmaz).
 
 ---
 
@@ -422,5 +505,10 @@ Saat – / Saat +, Dakika – / Dakika +, Kaydet, Vazgeç.
   arka planda çalışacak şekilde yazıldı; telefonda denenmeli.
 - **“09:00'da” okunuşu:** Telefonun ses motorunun saati nasıl okuyacağı
   denenmeli.
+- **Yeni özellikler** (Ayarlar, rehber, not, titreşim desenleri, Yardım
+  tuşları, dokunarak dinle) yalnızca otomatik testlerle denendi; gerçek
+  telefonda denenmedi. Özellikle titreşim desenlerinin hissedilip ayırt
+  edilmesi, konuşma hızlarının farkı ve dokunarak dinlenin TalkBack açılıp
+  kapanınca doğru davranması telefonda denenmeli.
 - **Uygulama boyutu:** Yayın APK'sı yaklaşık 98 MB (yazı tanıma modeli dahil).
 - Yalnızca Android içindir; iOS ayarları yapılmadı.

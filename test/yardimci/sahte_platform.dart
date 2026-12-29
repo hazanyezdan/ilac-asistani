@@ -15,6 +15,17 @@ const int izinVerildi = 1;
 const int izinReddedildi = 0;
 const int kaliciReddedildi = 4;
 
+/// Bu testler "Dokunarak dinle" ve ilk kullanım rehberi eklenmeden önce
+/// yazıldı: tuşlara tek dokunuşla basar ve uygulamanın ilk cümlesinin
+/// "İlaç Asistanı hazır." olmasını bekler. Bu yüzden telefon hafızası,
+/// rehberi görmüş ve dokunarak dinleyi kapatmış bir kullanıcınınki gibi
+/// başlatılır. Yeni davranışlar (varsayılan ayarlar, rehber) ayrı testlerde
+/// denenir.
+const Map<String, Object> eskiTestlerinOnAyari = {
+  'rehber_goruldu': true,
+  'dokunarak_dinle': false,
+};
+
 /// Testte kullanılan küçük ilaç listesi.
 const String ornekIlacListesi =
     '8699546090126\tCORASPIN 100 MG 30 ENTERIK KAPLI TABLET\n';
