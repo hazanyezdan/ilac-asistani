@@ -100,9 +100,8 @@ Karekod okumada şunlar da ele alınır:
   - Uzun adlarda 1–2 harf hatasına izin verilir.
   - Kutuda doz yazıyorsa (“100 mg”) o dozdaki ürün seçilir.
   - “Sodyum klorür”, “laktoz” gibi genel kelimeler marka sayılmaz.
-- Bulunursa **mutlaka “muhtemelen” denir**: “Karekod bulunamadı, kutunun
-  yazısından okuyorum: muhtemelen Coraspin 100 miligram. Bu tahmin kesin değil,
-  mümkünse karekodu okutun.”
+- Bulunursa **mutlaka “muhtemelen” denir**: “Kutunun yazısından: muhtemelen
+  Coraspin 100 miligram. Kesin değil, mümkünse karekodu okutun.”
 - Emin olunamazsa (hiç aday yoksa ya da iki eşit aday varsa) **hiçbir şey
   söylenmez**.
 - En fazla iki kez denenir (10. ve 30. saniye); bir kod okununca sayaç baştan
@@ -153,8 +152,21 @@ fazla 8 saniye dinlenir; 3 saniye sessizlik olunca dinleme biter.
 | “yardım” | Komutları sayar |
 | “sus”, “dur”, “yeter” | Uygulamayı susturur |
 
-Anlaşılmayan bir cümlede: “Anlayamadım. Neler yapabileceğimi duymak için
-yardım deyin.”
+Anlaşılmayan bir cümlede: “Anlayamadım. Komutları duymak için yardım deyin.”
+
+Konuşma tanıma hata verirse uygulama durmaz, nedenini kısaca söyler:
+“Sizi duyamadım, tekrar dener misiniz?” (sessizlik, anlaşılmayan cümle, zaman
+aşımı), “Mikrofon meşgul. Biraz sonra tekrar deneyin.”, “İnternet bağlantısı
+yok. Sesli komut için internet gerekiyor.”, “Mikrofon izni yok. Telefonun
+ayarlarından mikrofonu açın.”, “Konuşma tanıma şu an çalışmıyor. Biraz sonra
+tekrar deneyin.”
+
+Uygulama konuşurken, dinlerken ya da soru beklerken bir tuşa basılırsa (ya da
+bildirime dokunulursa) süren iş hemen kesilir ve tuşun işi yapılır; iki iş
+aynı anda çalışmaz. Saat seçme, Ayarlar gibi bir ekran açıkken gelen istek
+ekran kapanınca yapılır. Aynı tuşa art arda hızlıca basmak bir kez sayılır.
+Beklenmedik bir hata olursa kırmızı hata ekranı yerine “Bir sorun oldu,
+tekrar deneyin.” denir ve uygulama çalışmaya devam eder.
 
 ### Evet / hayır cevapları
 - **Evet:** evet, tamam, olur, onaylıyorum, isterim, istiyorum, peki, tabii…
@@ -193,15 +205,16 @@ kapalıdır. Konuşmayı kesmek için “Sesli komut ver” düğmesine basılı
    yazabilir ya da **“Notu sesle söyle”** tuşuyla söyleyebilirsiniz (mikrofon
    yalnızca bu tuşla açılır). Not en fazla 200 harftir; uygulama nota bir şey
    eklemez, değiştirmez.
-5. **“Kaydet”** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün 20:00'de
-   size haber vereceğim.” (Not varsa sonuna “Notunuz: mavi kutudaki.”)
+5. **“Kaydet”** hatırlatmayı kurar: “Hatırlatma kuruldu. Her gün 20:00'de.”
+   (Not varsa sonuna “Notunuz: mavi kutudaki.”)
    **“Vazgeç”** ya da geri tuşu: “Hatırlatma kurulmadı.”
 
 ### Sesle (isteğe bağlı)
 “Sesli komut ver”e basıp **“her gün saat dokuzda hatırlat”** deyin.
-1. Saat söylenmediyse uygulama sorar: “Her gün saat kaçta hatırlatayım?”
+1. Saat söylenmediyse uygulama sorar: “Saat kaçta hatırlatayım? Örneğin
+   sabah dokuzda.”
 2. Saati onaylatır: **“Coraspin 100 miligram için her gün sabah 09:00'da
-   hatırlatma kurulacak. Onaylıyor musunuz?”** “Hayır, akşam dokuzda”
+   hatırlatma kurulsun mu?”** “Hayır, akşam dokuzda”
    derseniz yeni saati onaylatır.
 3. Saat iki denemede anlaşılmazsa vazgeçer: “Saati anlayamadım, hatırlatma
    kurmadım.”
@@ -269,6 +282,13 @@ bildirime dokunduktan sonraki 2 saat içinde) bir kutu okutulursa:
 - doğru kutuysa: **“Evet, doğru ilaç.”**
 - başka bir kutuysa: **“Dikkat, bu hatırlatılan ilaç değil. Şu an
   hatırlatılan: Coraspin 100 miligram.”**
+
+O gün için **“Aldım”** denen hatırlatma artık beklenmez: sonra başka bir kutu
+okutulursa yalnızca ilacın adı ve son kullanma tarihi söylenir, uyarı
+çıkmaz. Hatırlatma silinmez, ertesi gün yine beklenir. Aynı anda birden fazla
+bekleyen hatırlatma varsa okutulan kutu bunlardan herhangi biriyse “Evet,
+doğru ilaç.” denir. Hatırlatmalarım listesinde bugün alınan hatırlatmanın
+altında “Bugün alındı, saat 09:05” yazar ve okunur.
 
 Karşılaştırma karekoddaki ürün numarasıyla (GTIN) yapılır.
 
@@ -415,7 +435,7 @@ saklanır; uygulama kapanıp açılınca korunur.
 
 | Ayar | Seçenekler | Ne yapar |
 | --- | --- | --- |
-| Konuşma hızı | Yavaş / **Normal** / Hızlı | Seçince o hızda örnek cümle söyler (“Konuşma hızı: Yavaş. Bu cümleyi yavaş hızda okuyorum.”). Uygulamanın bütün konuşmalarına uygulanır. TalkBack açıkken TalkBack kendi hızıyla okur. |
+| Konuşma hızı | Yavaş / **Normal** / Hızlı | Normal, doğal konuşma hızıdır (ses motorunun hızının 1,1 katı); Yavaş 0,9, Hızlı 1,4 katı. Seçince o hızda örnek cümle söyler (“Konuşma hızı: Yavaş. Bu cümleyi yavaş hızda okuyorum.”). Uygulamanın bütün konuşmalarına uygulanır. TalkBack açıkken TalkBack kendi hızıyla okur. |
 | Yazı boyutu | **Büyük** / Çok büyük | Çok büyük, yazıları 1,3 kat büyütür (telefonun kendi yazı boyutunun üzerine). Hiçbir yazı taşmaz ya da kesilmez; ekranlar kaydırılabilir. |
 | Renk teması | **Siyah üzerine beyaz** / Siyah üzerine sarı | İkisinde de yazı/zemin kontrastı en az 7:1. |
 | Erteleme süresi | 5 / **10** / 15 dakika | Uygulamadaki ve bildirimdeki “Ertele” bu süreyi kullanır; bildirim düğmesi “Ertele (15 dakika)” gibi süreyi yazar. |
@@ -432,7 +452,7 @@ dön”** tuşları vardır. (Kalın yazılanlar varsayılandır.)
 Hatırlatmalarım, Yardım.** Her adım büyük yazıyla gösterilir ve okunur
 (“Adım 1, toplam 5. İlaç okutma. …”). Tuşlar: **İleri** (son adımda
 **Bitir**), **Tekrar söyle**, **Atla**. Bitince “Rehber bitti. İlaç Asistanı
-hazır.”, atlanınca “Rehber kapatıldı. … Rehberi Ayarlar ekranından tekrar
+hazır.”, atlanınca “Rehber kapatıldı. Ayarlar ekranından tekrar
 açabilirsiniz.” der. Bir daha kendiliğinden açılmaz. Uygulama ilk kez bir
 bildirimle açılırsa önce hatırlatma okunur, rehber bir sonraki açılışa kalır.
 Rehber soru sormaz, mikrofonu açmaz.

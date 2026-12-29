@@ -283,7 +283,10 @@ void main() {
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(seconds: 1));
       }
-      expect(platform.soylenenler.last, startsWith('Bir şey duyamadım'));
+      expect(
+        platform.soylenenler.last,
+        'Sizi duyamadım, tekrar dener misiniz?',
+      );
       await uygulamayiKapat(tester);
     }, variant: android);
 

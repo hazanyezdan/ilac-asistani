@@ -42,7 +42,7 @@ void main() {
         s,
         contains(
           'Coraspin 100 miligram için her gün $onay\'da hatırlatma '
-                  'kurulacak. Onaylıyor musunuz?'
+                  'kurulsun mu?'
               .replaceAll("20:00'da", "20:00'de"),
         ),
       );
@@ -57,7 +57,7 @@ void main() {
     await sesliKur(tester, ['bugün hava çok güzel']);
     expect(
       telefon.dokum.soylenenler.last,
-      'Anlayamadım. Neler yapabileceğimi duymak için yardım deyin.',
+      'Anlayamadım. Komutları duymak için yardım deyin.',
     );
     telefon.dokum.kaydet('c4', 'c4. Anlaşılmayan bir cümle');
     await uygulamayiKapat(tester);

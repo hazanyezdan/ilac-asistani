@@ -135,10 +135,7 @@ void main() {
     ]);
     await bas(tester, telefon, 'Sesli komut ver', saniye: 40);
     // Yanlış bir şey silinmez.
-    expect(
-      telefon.dokum.soylenenler.last,
-      'Silinecek hatırlatmayı bulamadım, hiçbir şey silmedim.',
-    );
+    expect(telefon.dokum.soylenenler.last, 'Silinecek hatırlatmayı bulamadım.');
     expect(await listedeVar(tester, 'Hatırlatmalarım (2)'), isTrue);
     telefon.dokum.kaydet(
       'e6',

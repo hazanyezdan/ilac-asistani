@@ -119,7 +119,7 @@ void main() {
     expect(ertelenen.baslik, 'Ertelenen ilaç hatırlatması');
     expect(
       telefon.dokum.soylenenler.last,
-      'Tamam, 10 dakika sonra tekrar hatırlatacağım.',
+      '10 dakika sonra tekrar hatırlatacağım.',
     );
     telefon.dokum.kaydet('d3', 'd3. "Ertele"');
     await uygulamayiKapat(tester);
@@ -143,8 +143,7 @@ void main() {
     await bekle(tester, saniye: 3);
     expect(
       telefon.dokum.soylenenler.last,
-      'Kaydedildi. Coraspin 100 miligram için bugünkü tekrar '
-      'hatırlatmalarını iptal ettim.',
+      'Kaydedildi. Coraspin 100 miligram bugün tekrar hatırlatılmayacak.',
     );
     expect(find.text('Ertele'), findsNothing);
     telefon.dokum.kaydet('d4', 'd4. Bildirimdeki "Aldım" düğmesi');

@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ilac_asistani/ayarlar.dart';
 import 'package:ilac_asistani/main.dart';
 import 'package:ilac_asistani/tema.dart';
 import 'package:ilac_asistani/titresim.dart';
@@ -31,7 +32,7 @@ void main() {
     ))!;
     var telefon = SahteTelefon();
     await uygulamayiAc(tester, telefon);
-    expect(telefon.konusmaHizlari.last, 0.5);
+    expect(telefon.konusmaHizlari.last, KonusmaHizi.normal.oran);
 
     await bas(tester, telefon, 'Ayarlar');
     expect(
@@ -41,7 +42,7 @@ void main() {
     expect(find.text('Normal (seçili)'), findsOneWidget);
 
     await bas(tester, telefon, 'Yavaş');
-    expect(telefon.konusmaHizlari.last, 0.35);
+    expect(telefon.konusmaHizlari.last, KonusmaHizi.yavas.oran);
     expect(
       telefon.dokum.soylenenler.last,
       'Konuşma hızı: Yavaş. Bu cümleyi yavaş hızda okuyorum.',
@@ -98,7 +99,7 @@ void main() {
     final yeni = SahteTelefon();
     await uygulamayiAc(tester, yeni);
     // Kaydedilen konuşma hızı açılışta ses motoruna verilir.
-    expect(yeni.konusmaHizlari.last, 0.35);
+    expect(yeni.konusmaHizlari.last, KonusmaHizi.yavas.oran);
     expect(Renkler.palet, same(siyahUzerineSariPalet));
     expect(MediaQuery.textScalerOf(anaEkran(tester)).scale(10), 13);
     await ikiKezDokun(tester, yeni, 'Ayarlar');
@@ -137,7 +138,7 @@ void main() {
     await bas(tester, telefon, 'Ertele');
     expect(
       telefon.dokum.soylenenler.last,
-      'Tamam, 15 dakika sonra tekrar hatırlatacağım.',
+      '15 dakika sonra tekrar hatırlatacağım.',
     );
     final ertelenen = telefon.bildirimler[id * 10 + 5]!;
     final fark = DateTime.parse(ertelenen.zaman)

@@ -312,42 +312,96 @@ class Ajanda {
   /// Bildirime dokunularak açıldıysa [bildirimId] o hatırlatmadır; yoksa
   /// saati şu an civarında olan hatırlatmalara bakılır. Şu an bekleyen bir
   /// hatırlatma yoksa `null` döner.
-  ({bool dogru, Hatirlatma hatirlatma})? ilacKontrolu(
-    String? barkod,
-    DateTime simdi, {
-    int? bildirimId,
-  }) {
-    final bildirimdeki = bildirimId == null ? null : bul(bildirimId);
-    final adaylar =
-        (bildirimdeki != null ? [bildirimdeki] : simdikiHatirlatmalar(simdi))
-            .where((h) => h.gtin != null)
-            .toList();
-    if (adaylar.isEmpty || barkod == null) return null;
-    for (final h in adaylar) {
+  ///
+  /// Hatırlatmalar her gün tekrarlandığı için silinmez; ama o gün için
+  /// "Aldım" denen hatırlatma artık beklenmez. Birden fazla bekleyen
+  /// hatırlatma varsa okutulan kutu herhangi birininse doğrudur.
+  ({bool dogru, Hatirlatma hatirlatma, List<Hatirlatma> bekleyenler})?
+  ilacKontrolu(String? barkod, DateTime simdi, {int? bildirimId}) {
+    final bekleyenler = bekleyenHatirlatmalar(
+      simdi,
+      bildirimId: bildirimId,
+    ).where((h) => h.gtin != null).toList();
+    if (bekleyenler.isEmpty || barkod == null) return null;
+    for (final h in bekleyenler) {
       if (IlacVeritabani.ayniUrun(h.gtin, barkod)) {
-        return (dogru: true, hatirlatma: h);
+        return (dogru: true, hatirlatma: h, bekleyenler: bekleyenler);
       }
     }
-    return (dogru: false, hatirlatma: adaylar.first);
+    return (
+      dogru: false,
+      hatirlatma: bekleyenler.first,
+      bekleyenler: bekleyenler,
+    );
+  }
+
+  /// Henüz "Aldım" denmemiş hatırlatmalar: bildirimi açılan hatırlatma
+  /// (verildiyse) önce, sonra saati şu an civarında olanlar.
+  List<Hatirlatma> bekleyenHatirlatmalar(DateTime simdi, {int? bildirimId}) {
+    final bildirimdeki = bildirimId == null ? null : bul(bildirimId);
+    return [
+      ?bildirimdeki,
+      ...simdikiHatirlatmalar(simdi).where((h) => h.id != bildirimId),
+    ].where((h) => !bugunAlindiMi(h, simdi)).toList();
+  }
+
+  /// Bu hatırlatmanın şu ana en yakın (bugünkü) tekrarı için "Aldım"
+  /// denmiş mi? Saatinden en fazla 1 saat önce denen "Aldım" de sayılır
+  /// (bildirimlerdeki kuralla aynı).
+  bool bugunAlindiMi(Hatirlatma h, DateTime simdi) {
+    final alim = h.sonAlim;
+    if (alim == null) return false;
+    final simdiDakika = simdi.hour * 60 + simdi.minute;
+    var fark = simdiDakika - (h.saat * 60 + h.dakika);
+    if (fark > 720) fark -= 1440;
+    if (fark < -720) fark += 1440;
+    final tekrar = DateTime(
+      simdi.year,
+      simdi.month,
+      simdi.day,
+      simdi.hour,
+      simdi.minute,
+    ).subtract(Duration(minutes: fark));
+    return !alim.isBefore(tekrar.subtract(const Duration(hours: 1)));
+  }
+
+  /// Listede hatırlatmanın yanında yazan "Bugün alındı, saat 09:05";
+  /// bugün "Aldım" denmediyse `null`.
+  static String? bugunAlindiYazisi(Hatirlatma h, DateTime simdi) {
+    final alim = h.sonAlim?.toLocal();
+    if (alim == null ||
+        alim.year != simdi.year ||
+        alim.month != simdi.month ||
+        alim.day != simdi.day) {
+      return null;
+    }
+    return 'Bugün alındı, saat ${saatMetni(alim.hour, alim.minute)}';
   }
 
   /// Kontrol sonucunun söylenecek cümlesi.
-  static String ilacKontrolCumlesi(({bool dogru, Hatirlatma hatirlatma}) k) =>
-      k.dogru
-      ? 'Evet, doğru ilaç.'
-      : 'Dikkat, bu hatırlatılan ilaç değil. Şu an hatırlatılan: '
-            '${k.hatirlatma.okunacakAd}.';
+  static String ilacKontrolCumlesi(
+    ({bool dogru, Hatirlatma hatirlatma, List<Hatirlatma> bekleyenler}) k,
+  ) {
+    if (k.dogru) return 'Evet, doğru ilaç.';
+    final adlar = k.bekleyenler.map((h) => h.okunacakAd).toSet().toList();
+    final liste = adlar.length == 1
+        ? adlar.single
+        : '${adlar.sublist(0, adlar.length - 1).join(', ')} ve ${adlar.last}';
+    return 'Dikkat, bu hatırlatılan ilaç değil. Şu an hatırlatılan: $liste.';
+  }
 
   /// Ajandanın sesli okunacak metni. Son kullanma tarihi yaklaşan ya da
   /// geçen kutular için sonda uyarı eklenir.
   String okunacakMetin({DateTime? bugun}) {
     if (_liste.isEmpty) return 'Kurulu hatırlatmanız yok.';
-    final parcalar = sirali.map(
-      (h) =>
-          '${buyukHarfleBasla(gununBolumu(h.saat))} '
+    final simdi = DateTime.now();
+    final parcalar = sirali.map((h) {
+      final alindi = bugunAlindiYazisi(h, simdi);
+      return '${buyukHarfleBasla(gununBolumu(h.saat))} '
           '${ekliSaatMetni(h.saat, h.dakika)} ${h.okunacakAd}.'
-          '${h.notCumlesi == null ? '' : ' ${h.notCumlesi}'}',
-    );
+          '${alindi == null ? '' : ' $alindi.'}'
+          '${h.notCumlesi == null ? '' : ' ${h.notCumlesi}'}';
+    });
     final uyarilar = {for (final h in sirali) ?h.sktCumlesi(bugun: bugun)}
         .join(' ');
     return '${_liste.length} hatırlatmanız var. ${parcalar.join(' ')}'

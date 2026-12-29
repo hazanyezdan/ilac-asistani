@@ -67,7 +67,7 @@ void main() {
     expect(telefon.istenenIzinler, [1]);
     expect(
       telefon.dokum.soylenenler.last,
-      'Kamera açıldı. İlacın karekodunu kameraya tutun.',
+      'Kamera açıldı. Karekodu kameraya tutun.',
     );
     telefon.dokum.kaydet('k3', 'k3. İzinler yalnızca düğmeyle istenir');
     await uygulamayiKapat(tester);

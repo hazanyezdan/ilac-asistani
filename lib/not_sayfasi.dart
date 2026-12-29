@@ -68,10 +68,7 @@ class _NotSayfasiState extends State<NotSayfasi> {
       if (!mounted) return;
       final not = Hatirlatma.notuTemizle(duyulan);
       if (not == null) {
-        await widget.soyle(
-          'Bir şey duyamadım. Tekrar denemek için Notu sesle söyle tuşuna '
-          'basın.',
-        );
+        await widget.soyle('Sizi duyamadım, tekrar dener misiniz?');
         return;
       }
       setState(() => _yazi.text = not);
